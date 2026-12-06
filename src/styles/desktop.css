@@ -1,0 +1,80 @@
+/**
+ * @file desktop.css
+ * @author Vinicius Trindade
+ * @date Dec 6, 2026
+ *
+ * @brief Layout for computers and large tablets: side menu, wide content and screens in two columns.
+ */
+
+/* Convention: from 960 px wide the side menu and the two columns fit with comfortable margins. */
+@media (min-width: 960px) {
+  :root {
+    /* Convention: room for the logo at 46 px and the menu labels. */
+    --side-width: 248px;
+    /* Convention: top spacing of the content, also used by the sticky columns. */
+    --content-top: 36px;
+  }
+
+  body { background: var(--page); }
+  .app { max-width: none; min-height: 100vh; }
+  .header, .nav { display: none; }
+  .desktop-only { display: block; }
+  .button.primary.scan-button { min-height: 46px; font-size: 15px; background: var(--card); color: var(--ink); border: 1px solid var(--field-line); }
+  .button.primary.scan-button:hover { background: #FAFAF8; }
+  .split-side.empty-side { display: flex; }
+
+  /* Side menu */
+  .side-menu { position: fixed; inset: 0 auto 0 0; width: var(--side-width); background: var(--black); display: flex; flex-direction: column; gap: 28px; padding: 32px 20px; z-index: 5; }
+  .side-menu .logo-name { font-size: 46px; }
+  .side-menu .logo-tagline { font-size: 18px; margin-left: 8px; }
+  .side-menu .test-badge { align-self: flex-start; }
+  .side-menu-items { display: flex; flex-direction: column; gap: 6px; }
+  .side-menu-item { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 0 14px; border: none; border-radius: 12px; background: transparent; color: #BDBDBD; font-size: 16px; font-weight: 600; text-align: left; }
+  .side-menu-item:hover { background: #1A1A1A; color: #FFFFFF; }
+  .side-menu-item.active { background: #1E1E1E; color: var(--gold-logo); }
+  .side-menu-code { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+  .side-menu-label { font-size: 13px; font-weight: 600; color: #BDBDBD; }
+  .side-menu-scan { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; border-radius: 12px; border: 1px solid #444444; background: transparent; color: #CFCFCF; font-size: 14px; font-weight: 600; }
+  .side-menu-scan:hover { background: #1A1A1A; }
+
+  /* Content area */
+  /* Convention: content up to 1200 px wide keeps lines and grids easy to read on large monitors. */
+  .content { margin-left: var(--side-width); padding: var(--content-top) 48px 48px; }
+  .content > * { max-width: 1200px; margin-left: auto; margin-right: auto; }
+  .content > .desktop-back { display: flex; width: fit-content; margin-left: max(0px, calc((100% - 1200px) / 2)); }
+  .screen, .screen.no-nav { padding: 0; gap: 20px; }
+  .screen.narrow { max-width: 720px; }
+  h1 { font-size: 32px; }
+  .desktop-back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 8px; margin-bottom: 16px; border: 1px solid var(--field-line); border-radius: 999px; background: var(--card); font-size: 15px; font-weight: 600; }
+  .desktop-back:hover { border-color: var(--ink); }
+
+  /* Two columns. Convention: a 380 px side column fits the payment chips and totals. */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+  .split-side { position: sticky; top: var(--content-top); max-height: calc(100vh - 2 * var(--content-top)); overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+  /* Convention: the photo column grows up to a 440 px square. */
+  .split.media-first { grid-template-columns: minmax(280px, 440px) minmax(0, 1fr); }
+  .split-media { position: sticky; top: var(--content-top); }
+  .split-media .thumb { height: 440px !important; border-radius: 20px; }
+
+  /* Home */
+  .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .big-action { padding: 28px 24px; transition: transform 0.15s ease; }
+  .big-action:hover { transform: translateY(-2px); }
+
+  /* Pieces grid */
+  .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  .piece-card { transition: border-color 0.15s ease; }
+  .piece-card:hover { border-color: #BDBDBD; }
+  .chips.scroll { flex-wrap: wrap; overflow: visible; }
+
+  /* Hover on cards and buttons */
+  .button.primary:hover:not(:disabled) { background: #2A2A2A; }
+  .button.outline:hover, .button.quiet:hover { background: #FAFAF8; }
+  .chip:hover:not(.selected) { border-color: var(--ink); }
+
+  /* Floating bars and panels centered in the content */
+  .floating { left: calc(var(--side-width) + (100% - var(--side-width)) / 2); bottom: 24px; max-width: 560px; }
+  .overlay { justify-content: center; }
+  .sheet { max-width: 480px; border-radius: 22px; padding-bottom: 24px; }
+  .sheet-handle { display: none; }
+}

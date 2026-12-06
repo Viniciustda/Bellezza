@@ -1,0 +1,33 @@
+/**
+ * @file labels.css
+ * @author Vinicius Trindade
+ * @date Dec 6, 2026
+ *
+ * @brief Size and print layout of the piece stickers on an A4 sheet.
+ */
+
+:root {
+  /* Sticker size. Change these two values to match the sticker paper. */
+  --label-width: 40mm;
+  --label-height: 25mm;
+  --label-gap: 2mm;
+}
+
+.label-sheet { display: flex; flex-wrap: wrap; gap: var(--label-gap); justify-content: center; }
+.label-sticker { width: var(--label-width); height: var(--label-height); background: #FFFFFF; color: #000000; border: 0.2mm dashed #BDBDBD; border-radius: 1.5mm; display: flex; align-items: center; gap: 1mm; padding: 1.2mm; overflow: hidden; break-inside: avoid; }
+.label-qr { width: calc(var(--label-height) - 6mm); height: calc(var(--label-height) - 6mm); flex-shrink: 0; }
+.label-info { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.label-logo { font-family: var(--script); font-size: 11pt; line-height: 1; }
+.label-price { font-size: 8.5pt; font-weight: 700; }
+.label-code { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.2pt; }
+.label-size { font-size: 6.5pt; }
+
+@media print {
+  @page { size: A4; margin: 8mm; }
+  body, .app { background: #FFFFFF; max-width: none; }
+  .no-print, .header, .nav, .floating, .side-menu, .desktop-back { display: none !important; }
+  .content { margin: 0; padding: 0; }
+  .screen { padding: 0; }
+  .label-sheet { justify-content: flex-start; }
+  .label-sticker { border-color: #DDDDDD; }
+}

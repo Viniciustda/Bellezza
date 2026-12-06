@@ -1,0 +1,52 @@
+// @file firestore.rules
+// @author Vinicius Trindade
+// @date Dec 6, 2026
+//
+// @brief Access rules of the database: only the owner account reads and writes the stock.
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // @author Vinicius Trindade
+    // @date Dec 6, 2026
+    // @brief Checks whether the request comes from a signed in account.
+    // @return true when signed in
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // @author Vinicius Trindade
+    // @date Dec 6, 2026
+    // @brief Gives the path of the document that names the owner.
+    // @return document path
+    function ownerPath() {
+      return /databases/$(database)/documents/meta/owner;
+    }
+
+    // @author Vinicius Trindade
+    // @date Dec 6, 2026
+    // @brief Checks whether the request comes from the owner account.
+    // @return true for the owner
+    function isOwner() {
+      return signedIn() && exists(ownerPath()) && get(ownerPath()).data.uid == request.auth.uid;
+    }
+
+    // The first account to confirm becomes the owner. After that the document never changes.
+    match /meta/owner {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /meta/counters {
+      allow read, write: if isOwner();
+    }
+
+    match /{collectionName}/{documentId} {
+      allow read, write: if isOwner()
+        && collectionName in ['pieces', 'photos', 'suppliers', 'purchases', 'sales'];
+    }
+  }
+}
