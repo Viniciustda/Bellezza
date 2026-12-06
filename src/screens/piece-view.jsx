@@ -14,7 +14,7 @@ import { ReasonSheet } from '../components/reason-sheet.jsx';
 import { usePhoto } from '../data/use-photo.js';
 import { MATERIALS, PIECE_STATUS, STATUS_LABELS, sizeText } from '../data/catalog.js';
 import { navigate } from '../services/router.js';
-import { formatDate, formatMoney } from '../services/format.js';
+import { firstName, formatDate, formatMoney } from '../services/format.js';
 
 /**
  * @author Vinicius Trindade
@@ -45,6 +45,8 @@ export function PieceView({ code }) {
   const inStock = piece.status === PIECE_STATUS.STOCK;
   let where = STATUS_LABELS[piece.status];
   if (piece.status === PIECE_STATUS.REMOVED && piece.removedReason) where += ' (' + piece.removedReason.toLowerCase() + ')';
+  const reseller = piece.status === PIECE_STATUS.RESELLER ? data.resellersById.get(piece.resellerId) : null;
+  if (reseller) where = 'Na caixinha da ' + firstName(reseller.name);
 
   /**
    * @author Vinicius Trindade
@@ -99,6 +101,9 @@ export function PieceView({ code }) {
               <Icon name="print" />Etiqueta
             </button>
           </div>
+          {reseller && (
+            <button class="button outline" onClick={() => navigate('/revendedora/' + reseller.id)}>Abrir a caixinha da {firstName(reseller.name)}</button>
+          )}
           {inStock && <button class="link-button danger" onClick={() => setAskReason(true)}>Tirar do estoque</button>}
           {piece.status === PIECE_STATUS.REMOVED && (
             <button class="link-button" onClick={() => inventory.returnToStock(piece)}>Voltar para o estoque</button>

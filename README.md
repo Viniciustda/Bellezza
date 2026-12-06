@@ -4,6 +4,11 @@ Stock and sales app for Bellezza Semi Joias, a small brand of plated and 925 sil
 The owner registers each purchase, the app gives every piece a sequential code (BZ-0001) with a QR
 sticker, and each sale is registered by scanning or typing the codes.
 
+The owner also lends pieces to resellers in a box. Each reseller joins through an invite link,
+sees only her own box in her app and marks the pieces she sells. In the settlement the owner checks
+the pieces that came back, and the app works out the sales, the 10% commission and what is left to
+receive.
+
 The app is a Progressive Web App. It installs on the phone from the browser, works offline and
 syncs through Firebase when the internet comes back.
 
@@ -14,13 +19,14 @@ Bellezza/
 ├── .github/workflows/   GitHub Pages deploy
 ├── public/icons/        App icons
 ├── src/
-│   ├── config/          Firebase configuration
-│   ├── data/            Storage, stock operations and search
+│   ├── config/          Firebase configuration and legal data
+│   ├── data/            Storage, stock, reseller operations and reports
 │   ├── services/        Formatting, photos, QR codes and navigation
 │   ├── components/      Pieces of the screens
-│   ├── screens/         One file per screen
+│   ├── screens/         One file per screen, reseller screens in screens/reseller/
 │   └── styles/          Look of the app and print layout
 ├── firestore.rules      Database access rules
+├── LICENSE              Copyright notice
 └── vite.config.js       Build and offline settings
 ```
 
@@ -30,7 +36,8 @@ Bellezza/
 |---|---|
 | `index.html` | Page that loads the app |
 | `vite.config.js` | Build, offline service worker and app manifest |
-| `firestore.rules` | Database rules: only the owner account reads and writes |
+| `firestore.rules` | Database rules: the owner reads and writes everything, each reseller reads her box and marks sales |
+| `LICENSE` | Copyright notice: all rights reserved |
 | `package.json` | Dependencies and npm scripts |
 | `package-lock.json` | Exact versions of the dependencies |
 | `.gitignore` | Files kept out of git |
@@ -42,22 +49,33 @@ Bellezza/
 | File | What it does |
 |---|---|
 | `main.jsx` | Entry point: fonts, styles, service worker and app start |
-| `app.jsx` | Access control, shared context, screen choice and overlays |
+| `app.jsx` | Opens the storage, checks the access and chooses the owner app, the reseller app or a legal page |
+| `owner-app.jsx` | Owner app: shared context, screen choice, menus and overlays |
+| `reseller-app.jsx` | Reseller app: her box and her balance |
 | `app-context.js` | Context shared by the screens |
 | `config/firebase-config.js` | Firebase web configuration (null runs the app in test mode) |
+| `config/legal-config.js` | Data controller, contact e-mail and dates of the legal texts |
 
 ### `src/data/`
 
 | File | What it does |
 |---|---|
-| `catalog.js` | Piece types, materials, audiences, payments, removal reasons and sizes |
+| `catalog.js` | Piece types, materials, audiences, payments, removal reasons, sizes and the commission |
 | `codes.js` | Formats and reads piece codes |
 | `code-reservation.js` | Block of piece numbers reserved in the cloud for offline use |
 | `storage.js` | Chooses the storage: Firestore or local test storage |
-| `storage-firestore.js` | Google sign in and Firestore with offline cache |
-| `storage-local.js` | Test storage kept in the browser |
+| `storage-firestore.js` | Google sign in, access levels, invites and Firestore with offline cache |
+| `storage-local.js` | Test storage kept in the browser, which can also open the reseller app |
 | `inventory.js` | Suppliers, purchases, edits, removals and sales |
-| `live-data.js` | Hook that keeps pieces, suppliers and today's sales up to date |
+| `piece-history.js` | Entries of the history kept in each piece |
+| `resellers.js` | Owner operations on resellers: registration, invite link, box pieces and settlement |
+| `settlement.js` | States of each piece in a settlement, its totals and its writes |
+| `box-math.js` | Money of a box: sold, commission, sent and missing |
+| `reseller-sales.js` | Reseller operations: mark sales and report money sent |
+| `live-data.js` | Hook with the owner data: pieces, suppliers, today's sales, resellers and boxes |
+| `reseller-data.js` | Hook with the box of the signed in reseller |
+| `reports.js` | Numbers of the reports screen |
+| `legal-texts.js` | Privacy policy (LGPD) and terms of use, in Portuguese |
 | `search.js` | Finds pieces by code or by words |
 | `use-photo.js` | Hook that loads the large photo of a piece |
 
@@ -65,28 +83,35 @@ Bellezza/
 
 | File | What it does |
 |---|---|
-| `format.js` | Money and dates in Brazilian format |
+| `format.js` | Money, dates, months, names and piece counts in Brazilian format |
 | `photo.js` | Shrinks camera photos into a thumb and a larger image |
 | `qr.js` | QR code of a piece code as an SVG path |
 | `router.js` | Navigation through the address hash |
+| `share.js` | WhatsApp links, invite links and copy to the clipboard |
+| `use-message.js` | Hook for the short message at the bottom of the screen |
 
 ### `src/components/`
 
 | File | What it does |
 |---|---|
+| `box-money.jsx` | Card with the money of a box |
 | `chip-group.jsx` | Row of round buttons to pick one option |
 | `code-entry.jsx` | Field to type a piece code, with an OK button |
 | `header.jsx` | Black top bar with the logo and the back button |
 | `icon.jsx` | Line icons, including one per piece type |
+| `legal-links.jsx` | Footer with the privacy and terms links and the copyright notice |
 | `name-sheet.jsx` | Panel that asks for a name, used for new suppliers |
-| `nav-bar.jsx` | Bottom bar with Home, Pieces and the scan button |
+| `nav-bar.jsx` | Owner bottom bar with Home, Pieces, the scan button, Resellers and Reports |
+| `notice-bell.jsx` | Bell with the sales marked by the resellers |
 | `photo-picker.jsx` | Button that takes or picks a photo and shows it |
 | `piece-card.jsx` | Card of a piece in the pieces grid |
 | `piece-label.jsx` | Sticker with logo, QR code, price, code and size |
-| `piece-row.jsx` | Line of a piece in a list, such as a sale |
+| `piece-row.jsx` | Line of a piece in a list, with optional actions |
 | `piece-thumb.jsx` | Photo of a piece, or the icon of its type |
 | `qr-image.jsx` | QR code drawn as SVG |
 | `reason-sheet.jsx` | Panel that asks why pieces leave the stock |
+| `reseller-nav.jsx` | Reseller bottom bar with her two tabs |
+| `reseller-sale-sheet.jsx` | Panel where the reseller reviews and confirms a sale |
 | `scanner-overlay.jsx` | Camera that reads the QR sticker, with a field to type the code |
 | `side-menu.jsx` | Black side menu shown on large screens, with the code field |
 | `toast.jsx` | Short message with an optional undo button |
@@ -95,7 +120,7 @@ Bellezza/
 
 | File | What it does |
 |---|---|
-| `access-screen.jsx` | Sign in, first access, no access and no internet |
+| `access-screen.jsx` | Sign in, first access, invite, no access and no internet |
 | `home.jsx` | Main actions and today's sales |
 | `pieces.jsx` | Search, filters and removal of several pieces |
 | `piece-view.jsx` | One piece: data, actions and history |
@@ -103,6 +128,15 @@ Bellezza/
 | `purchase.jsx` | New purchase and its pieces |
 | `sale.jsx` | Sale of one or more pieces |
 | `labels.jsx` | Stickers of a purchase or of chosen pieces, ready to print |
+| `resellers.jsx` | List of resellers with their boxes and what is left to receive |
+| `reseller-edit.jsx` | New reseller or change of her data |
+| `reseller-view.jsx` | One reseller: money, actions, app access and box pieces |
+| `box-add.jsx` | Put stock pieces in a box |
+| `settlement.jsx` | Settlement: check the returned pieces and receive |
+| `reports.jsx` | Sales and profit of a month, where the pieces are and what is left to receive |
+| `legal-page.jsx` | Privacy policy or terms of use, open without sign in |
+| `reseller/my-box.jsx` | Reseller box, where she marks the pieces she sold |
+| `reseller/my-balance.jsx` | Reseller balance and the button to report a Pix |
 
 ### `src/styles/`
 
@@ -120,11 +154,24 @@ Firestore collections:
 |---|---|---|
 | meta/owner | fixed | uid of the owner account, written once |
 | meta/counters | fixed | next free piece number |
-| pieces | piece code | name, type, material, size, audience, cost, price, thumb, photoId, supplier, purchase, status (stock, sold or removed), removal reason, sale and history |
+| pieces | piece code | name, type, material, size, audience, cost, price, thumb, photoId, supplier, purchase, status (stock, reseller, sold or removed), reseller, removal reason, sale, sold price, channel, commission and history |
 | photos | generated | larger photo of one or more pieces |
 | suppliers | generated | supplier name |
 | purchases | generated | supplier, codes and total cost |
-| sales | generated | items with code, name, price and cost, total, payment, customer |
+| sales | generated | items with code, name, price and cost, total, payment, customer. A settlement also keeps the reseller, commission, money sent before, money received and the returned and lost codes |
+| resellers | generated | name, city, WhatsApp and current invite token |
+| boxes | reseller id | money the reseller says she sent since the last settlement, and the commission rate |
+| boxItems | piece code | what the reseller sees of a piece (no cost or supplier) and her sale mark |
+| invites | token | reseller of the invite and the account that used it |
+| members | account uid | reseller linked to a Google account |
+
+Access rules:
+
+| Account | Can do |
+|---|---|
+| Owner | Read and write every collection |
+| Reseller | Read her box and its items, mark and unmark sales, update the money she sent |
+| Any signed in account | Read meta/owner, open an unused invite and link itself to its reseller once |
 
 Photos are JPEG data URLs saved inside the documents (thumb about 5 KB, photo about 60 KB),
 so the project needs no Cloud Storage and stays on the free Spark plan.
@@ -140,7 +187,8 @@ repeat. With a single device the codes stay in sequence.
    (for example `<user>.github.io`) to the authorized domains.
 4. In Firestore Database, create the database and paste `firestore.rules` into the Rules tab.
 5. Open the app and sign in with the owner account first. It asks to confirm that this account
-   is the owner. Any other account then gets no access.
+   is the owner. Any other account then gets no access, unless it opens a reseller invite link.
+6. Each new version of `firestore.rules` must be pasted again into the Rules tab and published.
 
 ## How to run
 
@@ -154,6 +202,7 @@ npm run preview    # serves dist/ at http://localhost:4173/Bellezza/
 ```
 
 While `FIREBASE_CONFIG` is null the app runs in test mode: no sign in, data kept only in the browser.
+In test mode the reseller screen has a button that opens the app as that reseller.
 
 Environment variables:
 
@@ -167,3 +216,13 @@ Every push to `main` runs `.github/workflows/deploy.yml`, which builds the app a
 GitHub Pages. In the repository settings, under Pages, choose "GitHub Actions" as the source.
 
 The sticker size is set at the top of `src/styles/labels.css` (40 mm by 25 mm on an A4 sheet).
+
+## Legal
+
+The privacy policy and the terms of use are in `src/data/legal-texts.js`, with the names and the
+contact e-mail in `src/config/legal-config.js`. The app shows them at `#/privacidade` and
+`#/termos`, linked from the sign in screen, the home screen and the reseller balance.
+
+## License
+
+Copyright (c) 2026 Vinicius Trindade. All rights reserved. See `LICENSE`.

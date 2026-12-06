@@ -17,9 +17,10 @@ import { goBack } from '../services/router.js';
  *
  * @param canGoBack - true to show the back button
  * @param testMode - true to show that the data stays only on this device
+ * @param children - optional elements on the right side, such as the notice bell
  * @return header element
  */
-export function Header({ canGoBack, testMode }) {
+export function Header({ canGoBack, testMode, children }) {
   return (
     <header class="header">
       <div class="header-left">
@@ -31,7 +32,10 @@ export function Header({ canGoBack, testMode }) {
           <span class="logo-tagline">Semi joias</span>
         </div>
       </div>
-      {testMode && <span class="test-badge">Modo de teste</span>}
+      <div class="header-right">
+        {testMode && <span class="test-badge">Modo de teste</span>}
+        {children}
+      </div>
     </header>
   );
 }

@@ -19,12 +19,14 @@
   .app { max-width: none; min-height: 100vh; }
   .header, .nav { display: none; }
   .desktop-only { display: block; }
+  .mobile-only { display: none; }
   .button.primary.scan-button { min-height: 46px; font-size: 15px; background: var(--card); color: var(--ink); border: 1px solid var(--field-line); }
   .button.primary.scan-button:hover { background: #FAFAF8; }
   .split-side.empty-side { display: flex; }
 
   /* Side menu */
   .side-menu { position: fixed; inset: 0 auto 0 0; width: var(--side-width); background: var(--black); display: flex; flex-direction: column; gap: 28px; padding: 32px 20px; z-index: 5; }
+  .side-menu-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .side-menu .logo-name { font-size: 46px; }
   .side-menu .logo-tagline { font-size: 18px; margin-left: 8px; }
   .side-menu .test-badge { align-self: flex-start; }
@@ -50,6 +52,7 @@
 
   /* Two columns. Convention: a 380 px side column fits the payment chips and totals. */
   .split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+  .split.side-first .split-side { order: 0; }
   .split-side { position: sticky; top: var(--content-top); max-height: calc(100vh - 2 * var(--content-top)); overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
   /* Convention: the photo column grows up to a 440 px square. */
   .split.media-first { grid-template-columns: minmax(280px, 440px) minmax(0, 1fr); }
@@ -77,4 +80,25 @@
   .overlay { justify-content: center; }
   .sheet { max-width: 480px; border-radius: 22px; padding-bottom: 24px; }
   .sheet-handle { display: none; }
+
+  /* Resellers and reports */
+  .reseller-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .reseller-card:hover { border-color: #BDBDBD; }
+  .button.dashed { max-width: 340px; }
+  .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .report-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .report-columns .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile h1 { font-size: 30px; }
+  .split-side .field-row .button { font-size: 15px; padding: 0 10px; gap: 6px; }
+  .legal .header { display: flex; }
+
+  /* Reseller app keeps the phone layout, centered on the screen */
+  .app.reseller-app { max-width: 560px; }
+  .reseller-app .header { display: flex; }
+  .reseller-app .nav { display: grid; }
+  .reseller-app .content { margin-left: 0; padding: 0; }
+  .reseller-app .content > * { max-width: none; }
+  .reseller-app .screen { padding: 24px 16px calc(var(--nav-height) + 28px); }
+  .reseller-app .floating { left: 50%; bottom: calc(var(--nav-height) + 12px); }
+  .reseller-app h1 { font-size: 25px; }
 }

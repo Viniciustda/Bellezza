@@ -2,7 +2,8 @@
 // @author Vinicius Trindade
 // @date Dec 6, 2026
 //
-// @brief Access rules of the database: only the owner account reads and writes the stock.
+// @brief Access rules of the database: the owner reads and writes everything, and each reseller
+// reads only her own box and changes only the sale marks and the money she sent.
 
 rules_version = '2';
 
@@ -33,6 +34,32 @@ service cloud.firestore {
       return signedIn() && exists(ownerPath()) && get(ownerPath()).data.uid == request.auth.uid;
     }
 
+    // @author Vinicius Trindade
+    // @date Dec 6, 2026
+    // @brief Gives the path of the document that links the signed in account to a reseller.
+    // @return document path
+    function memberPath() {
+      return /databases/$(database)/documents/members/$(request.auth.uid);
+    }
+
+    // @author Vinicius Trindade
+    // @date Dec 6, 2026
+    // @brief Checks whether the request comes from the account linked to a reseller.
+    // @param resellerId - id of the reseller
+    // @return true for that reseller
+    function isReseller(resellerId) {
+      return signedIn() && exists(memberPath()) && get(memberPath()).data.resellerId == resellerId;
+    }
+
+    // @author Vinicius Trindade
+    // @date Dec 6, 2026
+    // @brief Checks whether an update changes only the given fields.
+    // @param fields - list of field names
+    // @return true when no other field changes
+    function changesOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
     // The first account to confirm becomes the owner. After that the document never changes.
     match /meta/owner {
       allow read: if signedIn();
@@ -44,9 +71,48 @@ service cloud.firestore {
       allow read, write: if isOwner();
     }
 
+    // Collections that only the owner reads and writes.
     match /{collectionName}/{documentId} {
       allow read, write: if isOwner()
-        && collectionName in ['pieces', 'photos', 'suppliers', 'purchases', 'sales'];
+        && collectionName in ['pieces', 'photos', 'suppliers', 'purchases', 'sales', 'resellers',
+                              'boxes', 'boxItems', 'invites', 'members'];
+    }
+
+    // Money of a box. The reseller reads it and changes only what she sent.
+    match /boxes/{resellerId} {
+      allow get: if isReseller(resellerId);
+      allow update: if isReseller(resellerId)
+        && changesOnly(['paid', 'paidAt'])
+        && request.resource.data.paid is number
+        && request.resource.data.paid >= 0;
+    }
+
+    // Pieces of a box, without cost or supplier. The reseller marks and unmarks sales.
+    match /boxItems/{code} {
+      allow read: if isReseller(resource.data.resellerId);
+      allow update: if isReseller(resource.data.resellerId)
+        && changesOnly(['soldAt', 'customer', 'saleId'])
+        && (request.resource.data.soldAt == null || request.resource.data.soldAt is int)
+        && request.resource.data.customer is string
+        && request.resource.data.customer.size() <= 80;
+    }
+
+    // An invite link is used once: the account that opens it marks it and links itself to the reseller.
+    match /invites/{token} {
+      allow get: if signedIn();
+      allow update: if signedIn()
+        && resource.data.usedBy == null
+        && changesOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == request.auth.uid
+        && existsAfter(memberPath());
+    }
+
+    match /members/{userId} {
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['resellerId', 'inviteToken', 'name', 'email', 'joinedAt'])
+        && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteToken)).data.usedBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteToken)).data.resellerId == request.resource.data.resellerId;
     }
   }
 }

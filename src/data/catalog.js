@@ -3,7 +3,8 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Fixed lists of the app: piece types, materials, audiences, payment methods and removal reasons.
+ * @brief Fixed lists of the app: piece types, materials, audiences, payment methods, removal reasons
+ * and the reseller commission.
  */
 
 export const PIECE_TYPES = ['Brinco', 'Colar', 'Anel', 'Pulseira', 'Tornozeleira'];
@@ -27,17 +28,24 @@ export const REMOVAL_REASONS = [
   'Cadastrei errado'
 ];
 
+export const LOST_REASON = 'Perdida';
+
 export const PIECE_STATUS = {
   STOCK: 'stock',
+  RESELLER: 'reseller',
   SOLD: 'sold',
   REMOVED: 'removed'
 };
 
 export const STATUS_LABELS = {
   stock: 'No estoque',
+  reseller: 'Com revendedora',
   sold: 'Vendida',
   removed: 'Fora do estoque'
 };
+
+// Commission of every reseller, set by the owner: 10% of what she sells.
+export const COMMISSION_RATE = 0.1;
 
 /**
  * @author Vinicius Trindade

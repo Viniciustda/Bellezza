@@ -18,24 +18,29 @@ import { PieceThumb } from './piece-thumb.jsx';
  * @brief Draws the line.
  *
  * @param piece - piece to show
- * @param onRemove - called by the remove button, which only shows when this is given
+ * @param onRemove - called by the round remove button, which only shows when this is given
+ * @param removeLabel - spoken text of the remove button, "Tirar da venda" by default
+ * @param detail - optional text shown after the code
+ * @param onOpen - optional function that opens the piece when the line is pressed
+ * @param children - optional elements at the end of the line
  * @return line element
  */
-export function PieceRow({ piece, onRemove }) {
+export function PieceRow({ piece, onRemove, removeLabel, detail, onOpen, children }) {
   const size = sizeText(piece);
   return (
     <div class="card row">
       <PieceThumb piece={piece} size={56} />
-      <div class="row-main">
+      <div class={onOpen ? 'row-main clickable' : 'row-main'} onClick={onOpen}>
         <span class="row-title">{piece.name + (size ? ' · ' + size : '')}</span>
-        <span class="code">{piece.code}</span>
+        <span class="row-line"><span class="code">{piece.code}</span>{detail && <span class="row-detail">{detail}</span>}</span>
       </div>
       <span class="row-value">{formatMoney(piece.price)}</span>
       {onRemove && (
-        <button class="round-button light" onClick={onRemove} aria-label={'Tirar ' + piece.code + ' da venda'}>
+        <button class="round-button light" onClick={onRemove} aria-label={(removeLabel || 'Tirar da venda') + ': ' + piece.code}>
           <Icon name="close" />
         </button>
       )}
+      {children}
     </div>
   );
 }

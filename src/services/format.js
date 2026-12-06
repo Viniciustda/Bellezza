@@ -3,12 +3,13 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Formats money and dates the Brazilian way, and reads money typed by the user.
+ * @brief Formats money, dates and names the Brazilian way, and reads money typed by the user.
  */
 
 const moneyFormat = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const timeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
 const longDateFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
 /**
@@ -103,4 +104,74 @@ export function startOfToday() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return today.getTime();
+}
+
+/**
+ * @author Vinicius Trindade
+ * @date Dec 6, 2026
+ *
+ * @brief Gives the first name of a person.
+ *
+ * @param name - full name
+ * @return first word of the name
+ */
+export function firstName(name) {
+  return (name || '').trim().split(/\s+/)[0];
+}
+
+/**
+ * @author Vinicius Trindade
+ * @date Dec 6, 2026
+ *
+ * @brief Gives the time when a month started, counting months from the current one.
+ *
+ * @param offset - 0 for this month, -1 for the last one, 1 for the next one
+ * @return time in milliseconds
+ */
+export function startOfMonth(offset) {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth() + offset, 1).getTime();
+}
+
+/**
+ * @author Vinicius Trindade
+ * @date Dec 6, 2026
+ *
+ * @brief Writes the month of a time, such as "Dezembro de 2026".
+ *
+ * @param time - time in milliseconds
+ * @return month text with a capital letter
+ */
+export function formatMonth(time) {
+  const text = monthFormat.format(time);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * @author Vinicius Trindade
+ * @date Dec 6, 2026
+ *
+ * @brief Gives the initials of a name, such as "AS" for "Ana Souza".
+ *
+ * @param name - full name
+ * @return up to two capital letters
+ */
+export function initials(name) {
+  const words = (name || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  const last = words.length > 1 ? words[words.length - 1][0] : '';
+  return (words[0][0] + last).toUpperCase();
+}
+
+/**
+ * @author Vinicius Trindade
+ * @date Dec 6, 2026
+ *
+ * @brief Writes an amount of pieces, such as "1 peça" or "3 peças".
+ *
+ * @param count - amount of pieces
+ * @return text
+ */
+export function piecesText(count) {
+  return count === 1 ? '1 peça' : count + ' peças';
 }

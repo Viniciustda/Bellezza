@@ -8,6 +8,7 @@
 
 import { useApp } from '../app-context.js';
 import { Icon } from '../components/icon.jsx';
+import { LegalLinks } from '../components/legal-links.jsx';
 import { navigate } from '../services/router.js';
 import { formatMoney, formatTime, formatToday, startOfToday } from '../services/format.js';
 
@@ -21,6 +22,7 @@ import { formatMoney, formatTime, formatToday, startOfToday } from '../services/
  * @return text such as "Brinco ouro" or "3 peças"
  */
 function saleTitle(sale) {
+  if (sale.items.length === 0) return 'Acerto sem vendas';
   return sale.items.length === 1 ? sale.items[0].name : sale.items.length + ' peças';
 }
 
@@ -95,6 +97,7 @@ export function Home() {
           Conta: {user.email} · <button class="link-button" style={{ fontSize: '14px', minHeight: '32px' }} onClick={signOut}>Sair</button>
         </p>
       )}
+      <LegalLinks />
     </main>
   );
 }

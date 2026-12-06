@@ -19,6 +19,7 @@ import { navigate } from '../services/router.js';
 const TYPE_OPTIONS = [{ value: 'all', label: 'Todos' }, ...PIECE_TYPES.map((type) => ({ value: type, label: type }))];
 const STATUS_OPTIONS = [
   { value: PIECE_STATUS.STOCK, label: 'No estoque' },
+  { value: PIECE_STATUS.RESELLER, label: 'Com revendedoras' },
   { value: PIECE_STATUS.SOLD, label: 'Vendidas' },
   { value: PIECE_STATUS.REMOVED, label: 'Fora do estoque' },
   { value: 'all', label: 'Todas' }

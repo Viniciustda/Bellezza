@@ -3,7 +3,7 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Cloud storage on Firebase: Google sign in and Firestore with offline cache.
+ * @brief Cloud storage on Firebase: Google sign in, access levels and Firestore with offline cache.
  *
  * Writes are kept on the device while offline and sent when the internet comes back.
  */
@@ -20,6 +20,7 @@ import {
 import { createCodeReservation } from './code-reservation.js';
 
 const OWNER_CACHE_KEY = 'bellezza-owner-uid';
+const RESELLER_CACHE_KEY = 'bellezza-reseller';
 // Firestore accepts up to 500 writes in one batch.
 const MAX_BATCH_WRITES = 500;
 // Convention: time to wait for the cloud before using the numbers already on the device.
@@ -74,14 +75,43 @@ export function createFirestoreStorage(config) {
    * @brief Finds the access level of a signed in user.
    *
    * @param user - Firebase user
-   * @return promise with owner, unclaimed or denied
+   * @return promise with access (owner, reseller, unclaimed or denied) and resellerId
    */
   async function readAccess(user) {
     const snapshot = await getDoc(ownerRef);
-    if (!snapshot.exists()) return 'unclaimed';
-    if (snapshot.data().uid !== user.uid) return 'denied';
-    localStorage.setItem(OWNER_CACHE_KEY, user.uid);
-    return 'owner';
+    if (!snapshot.exists()) return { access: 'unclaimed', resellerId: null };
+    if (snapshot.data().uid === user.uid) {
+      localStorage.setItem(OWNER_CACHE_KEY, user.uid);
+      return { access: 'owner', resellerId: null };
+    }
+    const member = await getDoc(doc(firestore, 'members', user.uid));
+    if (!member.exists()) {
+      localStorage.removeItem(RESELLER_CACHE_KEY);
+      return { access: 'denied', resellerId: null };
+    }
+    const resellerId = member.data().resellerId;
+    localStorage.setItem(RESELLER_CACHE_KEY, JSON.stringify({ uid: user.uid, resellerId }));
+    return { access: 'reseller', resellerId };
+  }
+
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 6, 2026
+   *
+   * @brief Reads the access saved on this device, so the app opens offline.
+   *
+   * @param user - signed in user
+   * @return object with access and resellerId, or null when nothing is saved for this user
+   */
+  function cachedAccess(user) {
+    if (localStorage.getItem(OWNER_CACHE_KEY) === user.uid) return { access: 'owner', resellerId: null };
+    try {
+      const saved = JSON.parse(localStorage.getItem(RESELLER_CACHE_KEY));
+      if (saved && saved.uid === user.uid) return { access: 'reseller', resellerId: saved.resellerId };
+    } catch (error) {
+      localStorage.removeItem(RESELLER_CACHE_KEY);
+    }
+    return null;
   }
 
   return {
@@ -96,16 +126,34 @@ export function createFirestoreStorage(config) {
      *
      * @param name - collection name
      * @param callback - receives the list of documents
-     * @param filter - optional object with field and minimum, or null
+     * @param filter - optional object with field, op ('>=' or '==') and value, or null
      * @param onError - called when the cloud stops sending updates
      * @return function that stops watching
      */
     subscribe(name, callback, filter, onError) {
       const reference = filter
-        ? query(collection(firestore, name), where(filter.field, '>=', filter.minimum))
+        ? query(collection(firestore, name), where(filter.field, filter.op, filter.value))
         : collection(firestore, name);
       return onSnapshot(reference, (snapshot) => {
         callback(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
+      }, onError);
+    },
+
+    /**
+     * @author Vinicius Trindade
+     * @date Dec 6, 2026
+     *
+     * @brief Watches one document and calls back with its data on every change.
+     *
+     * @param name - collection name
+     * @param id - document id
+     * @param callback - receives the document data, or null when it does not exist
+     * @param onError - called when the cloud stops sending updates
+     * @return function that stops watching
+     */
+    subscribeOne(name, id, callback, onError) {
+      return onSnapshot(doc(firestore, name, id), (snapshot) => {
+        callback(snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null);
       }, onError);
     },
 
@@ -145,7 +193,7 @@ export function createFirestoreStorage(config) {
      * The local cache changes at once. The promise only resolves when the cloud confirms,
      * so the screens must not wait for it.
      *
-     * @param writes - list of objects with type (set or update), collection, id and data
+     * @param writes - list of objects with type (set, update or delete), collection, id and data
      * @return promise that resolves when the cloud confirms every write
      */
     commit(writes) {
@@ -155,6 +203,7 @@ export function createFirestoreStorage(config) {
         for (const write of writes.slice(start, start + MAX_BATCH_WRITES)) {
           const reference = doc(firestore, write.collection, write.id);
           if (write.type === 'update') batch.update(reference, write.data);
+          else if (write.type === 'delete') batch.delete(reference);
           else batch.set(reference, write.data);
         }
         commits.push(batch.commit());
@@ -181,26 +230,26 @@ export function createFirestoreStorage(config) {
      *
      * @brief Watches the signed in user and calls back with the access level.
      *
-     * Access is signedOut, checking, unclaimed, owner, denied or offline.
+     * Access is signedOut, checking, unclaimed, owner, reseller, denied or offline.
      *
-     * @param callback - receives the user and the access level
+     * @param callback - receives the user, the access level and the reseller id
      * @return function that stops watching
      */
     watchAccess(callback) {
       return onAuthStateChanged(auth, async (firebaseUser) => {
         if (!firebaseUser) {
-          callback({ user: null, access: 'signedOut' });
+          callback({ user: null, access: 'signedOut', resellerId: null });
           return;
         }
         const user = { uid: firebaseUser.uid, name: firebaseUser.displayName || '', email: firebaseUser.email || '' };
-        const cachedOwner = localStorage.getItem(OWNER_CACHE_KEY) === user.uid;
-        callback({ user, access: cachedOwner ? 'owner' : 'checking' });
+        const cached = cachedAccess(user);
+        callback({ user, ...(cached || { access: 'checking', resellerId: null }) });
         try {
-          const access = await readAccess(user);
-          callback({ user, access });
-          if (access === 'owner') reservation.topUp(1).catch(() => {});
+          const found = await readAccess(user);
+          callback({ user, ...found });
+          if (found.access === 'owner') reservation.topUp(1).catch(() => {});
         } catch (error) {
-          if (!cachedOwner) callback({ user, access: 'offline' });
+          if (!cached) callback({ user, access: 'offline', resellerId: null });
         }
       });
     },
@@ -227,6 +276,7 @@ export function createFirestoreStorage(config) {
      */
     async signOut() {
       localStorage.removeItem(OWNER_CACHE_KEY);
+      localStorage.removeItem(RESELLER_CACHE_KEY);
       await firebaseSignOut(auth);
       await terminate(firestore);
       await clearIndexedDbPersistence(firestore);
@@ -245,6 +295,31 @@ export function createFirestoreStorage(config) {
     async claimOwner(user) {
       await setDoc(ownerRef, { uid: user.uid, createdAt: Date.now() });
       localStorage.setItem(OWNER_CACHE_KEY, user.uid);
+    },
+
+    /**
+     * @author Vinicius Trindade
+     * @date Dec 6, 2026
+     *
+     * @brief Links the signed in user to a reseller through an invite. The rules allow each invite once.
+     *
+     * @param token - invite token from the link
+     * @param user - signed in user
+     * @return promise with the reseller id
+     */
+    async acceptInvite(token, user) {
+      const invite = await getDoc(doc(firestore, 'invites', token));
+      if (!invite.exists() || invite.data().usedBy) throw new Error('invalid invite');
+      const resellerId = invite.data().resellerId;
+      const now = Date.now();
+      const batch = writeBatch(firestore);
+      batch.update(doc(firestore, 'invites', token), { usedBy: user.uid, usedAt: now });
+      batch.set(doc(firestore, 'members', user.uid), {
+        resellerId, inviteToken: token, name: user.name, email: user.email, joinedAt: now
+      });
+      await batch.commit();
+      localStorage.setItem(RESELLER_CACHE_KEY, JSON.stringify({ uid: user.uid, resellerId }));
+      return resellerId;
     }
   };
 }

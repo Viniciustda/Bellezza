@@ -9,6 +9,7 @@
  */
 
 const DATABASE_KEY = 'bellezza-test-database';
+const TEST_RESELLER_KEY = 'bellezza-test-reseller';
 const LOCAL_USER = { uid: 'local', name: 'Modo de teste', email: '' };
 
 /**
@@ -59,12 +60,14 @@ export function createLocalStorage() {
    * @brief Lists the documents of a collection that pass an optional filter.
    *
    * @param name - collection name
-   * @param filter - optional object with field and minimum
+   * @param filter - optional object with field, op ('>=' or '==') and value
    * @return list of documents with their id
    */
   function list(name, filter) {
     const documents = Object.entries(database.collections[name] || {}).map(([id, data]) => ({ id, ...data }));
-    return filter ? documents.filter((doc) => doc[filter.field] >= filter.minimum) : documents;
+    if (!filter) return documents;
+    if (filter.op === '==') return documents.filter((doc) => doc[filter.field] === filter.value);
+    return documents.filter((doc) => doc[filter.field] >= filter.value);
   }
 
   return {
@@ -79,7 +82,7 @@ export function createLocalStorage() {
      *
      * @param name - collection name
      * @param callback - receives the list of documents
-     * @param filter - optional object with field and minimum, or null
+     * @param filter - optional object with field, op and value, or null
      * @param onError - not used, the local storage always sends updates
      * @return function that stops watching
      */
@@ -92,6 +95,35 @@ export function createLocalStorage() {
        */
       function notify() {
         callback(list(name, filter));
+      }
+
+      listeners.add(notify);
+      notify();
+      return () => listeners.delete(notify);
+    },
+
+    /**
+     * @author Vinicius Trindade
+     * @date Dec 6, 2026
+     *
+     * @brief Watches one document and calls back with its data on every change.
+     *
+     * @param name - collection name
+     * @param id - document id
+     * @param callback - receives the document data, or null when it does not exist
+     * @param onError - not used, the local storage always sends updates
+     * @return function that stops watching
+     */
+    subscribeOne(name, id, callback, onError) {
+      /**
+       * @author Vinicius Trindade
+       * @date Dec 6, 2026
+       *
+       * @brief Sends the current data of the document.
+       */
+      function notify() {
+        const data = (database.collections[name] || {})[id];
+        callback(data ? { id, ...data } : null);
       }
 
       listeners.add(notify);
@@ -132,13 +164,14 @@ export function createLocalStorage() {
      *
      * @brief Applies a group of writes at once.
      *
-     * @param writes - list of objects with type (set or update), collection, id and data
+     * @param writes - list of objects with type (set, update or delete), collection, id and data
      * @return promise that resolves when the writes are saved
      */
     async commit(writes) {
       for (const write of writes) {
         const collection = database.collections[write.collection] || (database.collections[write.collection] = {});
-        collection[write.id] = write.type === 'update' ? { ...collection[write.id], ...write.data } : write.data;
+        if (write.type === 'delete') delete collection[write.id];
+        else collection[write.id] = write.type === 'update' ? { ...collection[write.id], ...write.data } : write.data;
       }
       persist();
     },
@@ -164,14 +197,30 @@ export function createLocalStorage() {
      * @author Vinicius Trindade
      * @date Dec 6, 2026
      *
-     * @brief Calls back with the test user, who is always the owner.
+     * @brief Calls back with the test user: the owner, or a reseller chosen with viewAsReseller.
      *
-     * @param callback - receives the user and the access level
+     * @param callback - receives the user, the access level and the reseller id
      * @return function that stops watching
      */
     watchAccess(callback) {
-      callback({ user: LOCAL_USER, access: 'owner' });
+      const resellerId = localStorage.getItem(TEST_RESELLER_KEY);
+      callback({ user: LOCAL_USER, access: resellerId ? 'reseller' : 'owner', resellerId });
       return () => {};
+    },
+
+    /**
+     * @author Vinicius Trindade
+     * @date Dec 6, 2026
+     *
+     * @brief Opens the app as a reseller, or back as the owner, to try both apps in test mode.
+     *
+     * @param resellerId - reseller to view as, or null for the owner
+     */
+    viewAsReseller(resellerId) {
+      if (resellerId) localStorage.setItem(TEST_RESELLER_KEY, resellerId);
+      else localStorage.removeItem(TEST_RESELLER_KEY);
+      window.location.hash = '#/';
+      window.location.reload();
     },
 
     /**
@@ -196,6 +245,18 @@ export function createLocalStorage() {
      *
      * @brief Does nothing in test mode, where the user is already the owner.
      */
-    async claimOwner() {}
+    async claimOwner() {},
+
+    /**
+     * @author Vinicius Trindade
+     * @date Dec 6, 2026
+     *
+     * @brief Refuses invites in test mode, where viewAsReseller opens the reseller app.
+     *
+     * @return promise that always fails
+     */
+    async acceptInvite() {
+      throw new Error('test mode has no invites');
+    }
   };
 }

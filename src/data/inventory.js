@@ -11,22 +11,11 @@
 
 import { formatCode } from './codes.js';
 import { PIECE_STATUS, defaultPieceName } from './catalog.js';
+import { historyEntry, withHistory } from './piece-history.js';
+import { BOX_ITEM_FIELDS } from './resellers.js';
 import { formatMoney } from '../services/format.js';
 
 const REMOVAL_TEXT = 'Saiu do estoque: ';
-
-/**
- * @author Vinicius Trindade
- * @date Dec 6, 2026
- *
- * @brief Creates a history entry for a piece.
- *
- * @param text - what happened
- * @return entry with time and text
- */
-function historyEntry(text) {
-  return { at: Date.now(), text };
-}
 
 /**
  * @author Vinicius Trindade
@@ -105,7 +94,7 @@ export function createInventory(storage, onError) {
               cost: item.cost, price: item.price,
               thumb: item.photo ? item.photo.thumb : null, photoId,
               supplierId: supplier.id, supplierName: supplier.name, purchaseId,
-              status: PIECE_STATUS.STOCK, removedReason: null, saleId: null,
+              status: PIECE_STATUS.STOCK, removedReason: null, saleId: null, resellerId: null,
               createdAt: now, updatedAt: now,
               history: [historyEntry('Entrou no estoque (compra de ' + supplier.name + ')')]
             }
@@ -125,7 +114,7 @@ export function createInventory(storage, onError) {
      * @author Vinicius Trindade
      * @date Dec 6, 2026
      *
-     * @brief Saves the changes made to a piece.
+     * @brief Saves the changes made to a piece. A piece in a reseller box also updates the box item.
      *
      * @param piece - piece before the changes
      * @param changes - fields that changed: name, price, cost, type, material, size, audience
@@ -142,8 +131,13 @@ export function createInventory(storage, onError) {
       const text = changes.price !== undefined && changes.price !== piece.price
         ? 'Preço mudou de ' + formatMoney(piece.price) + ' para ' + formatMoney(changes.price)
         : 'Dados da peça editados';
-      data.history = [...piece.history, historyEntry(text)];
+      data.history = withHistory(piece, text);
       writes.push({ type: 'update', collection: 'pieces', id: piece.code, data });
+      if (piece.status === PIECE_STATUS.RESELLER) {
+        const itemData = {};
+        for (const field of BOX_ITEM_FIELDS) if (data[field] !== undefined) itemData[field] = data[field];
+        writes.push({ type: 'update', collection: 'boxItems', id: piece.code, data: itemData });
+      }
       send(writes);
     },
 
@@ -163,7 +157,7 @@ export function createInventory(storage, onError) {
       send(removable.map((piece) => ({
         type: 'update', collection: 'pieces', id: piece.code, data: {
           status: PIECE_STATUS.REMOVED, removedReason: reason, updatedAt: now,
-          history: [...piece.history, historyEntry(REMOVAL_TEXT + reason)]
+          history: withHistory(piece, REMOVAL_TEXT + reason)
         }
       })));
       return removable;
@@ -202,7 +196,7 @@ export function createInventory(storage, onError) {
       send([{
         type: 'update', collection: 'pieces', id: piece.code, data: {
           status: PIECE_STATUS.STOCK, removedReason: null, updatedAt: Date.now(),
-          history: [...piece.history, historyEntry('Voltou para o estoque')]
+          history: withHistory(piece, 'Voltou para o estoque')
         }
       }]);
     },
@@ -231,8 +225,8 @@ export function createInventory(storage, onError) {
       for (const piece of pieces) {
         writes.push({
           type: 'update', collection: 'pieces', id: piece.code, data: {
-            status: PIECE_STATUS.SOLD, saleId, soldPrice: piece.price, soldAt: now, updatedAt: now,
-            history: [...piece.history, historyEntry('Vendida (venda direta, ' + payment + ')')]
+            status: PIECE_STATUS.SOLD, saleId, soldPrice: piece.price, soldAt: now, soldChannel: 'direct', commission: 0,
+            updatedAt: now, history: withHistory(piece, 'Vendida (venda direta, ' + payment + ')')
           }
         });
       }
