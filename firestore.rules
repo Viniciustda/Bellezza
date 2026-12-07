@@ -3,7 +3,7 @@
 // @date Dec 6, 2026
 //
 // @brief Access rules of the database: the owner reads and writes everything, and each reseller
-// reads only her own box and changes only the sale marks and the money she sent.
+// reads only her own box and changes only the sale marks, the money she sent and her own contact data.
 
 rules_version = '2';
 
@@ -60,11 +60,23 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
 
-    // The first account to confirm becomes the owner. After that the document never changes.
+    // @author Vinicius Trindade
+    // @date Dec 7, 2026
+    // @brief Checks whether a field is text with at most the given size.
+    // @param value - field value
+    // @param maxSize - largest size allowed
+    // @return true for short text
+    function shortText(value, maxSize) {
+      return value is string && value.size() <= maxSize;
+    }
+
+    // The first account to confirm becomes the owner. After that the document only goes away when the
+    // owner deletes her account.
     match /meta/owner {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isOwner();
     }
 
     match /meta/counters {
@@ -75,7 +87,30 @@ service cloud.firestore {
     match /{collectionName}/{documentId} {
       allow read, write: if isOwner()
         && collectionName in ['pieces', 'photos', 'suppliers', 'purchases', 'sales', 'resellers',
-                              'boxes', 'boxItems', 'invites', 'members'];
+                              'boxes', 'boxItems', 'invites', 'members', 'profiles'];
+    }
+
+    // Name that each account chooses for itself, up to NAME_MAX_LENGTH of src/data/catalog.js.
+    match /profiles/{userId} {
+      allow get, delete: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['name', 'updatedAt'])
+        && shortText(request.resource.data.name, 80)
+        && request.resource.data.name.size() > 0
+        && request.resource.data.updatedAt is int;
+    }
+
+    // Data of a reseller. She reads it and corrects only her own name, city and WhatsApp.
+    // The limits 80 and 30 are NAME_MAX_LENGTH and PHONE_MAX_LENGTH of src/data/catalog.js.
+    match /resellers/{resellerId} {
+      allow get: if isReseller(resellerId);
+      allow update: if isReseller(resellerId)
+        && changesOnly(['name', 'city', 'phone', 'updatedAt'])
+        && shortText(request.resource.data.name, 80)
+        && request.resource.data.name.size() > 0
+        && shortText(request.resource.data.city, 80)
+        && shortText(request.resource.data.phone, 30)
+        && request.resource.data.updatedAt is int;
     }
 
     // Money of a box. The reseller reads it and changes only what she sent.
@@ -108,7 +143,7 @@ service cloud.firestore {
     }
 
     match /members/{userId} {
-      allow get: if signedIn() && request.auth.uid == userId;
+      allow get, delete: if signedIn() && request.auth.uid == userId;
       allow create: if signedIn() && request.auth.uid == userId
         && request.resource.data.keys().hasOnly(['resellerId', 'inviteToken', 'name', 'email', 'joinedAt'])
         && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteToken)).data.usedBy == request.auth.uid

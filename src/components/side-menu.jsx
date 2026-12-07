@@ -3,11 +3,13 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Black side menu shown on large screens, with the logo, the main screens and the code field.
+ * @brief Black side menu shown on large screens, with the logo, the main screens, the code field and
+ * the profile.
  */
 
 import { CodeEntry } from './code-entry.jsx';
 import { Icon } from './icon.jsx';
+import { ProfileButton } from './profile-button.jsx';
 import { navigate } from '../services/router.js';
 
 // Screens of the menu: section name, path, icon and label.
@@ -24,7 +26,7 @@ const ITEMS = [
  *
  * @brief Draws the side menu.
  *
- * @param current - name of the open section: home, pieces, resellers, reports or null
+ * @param current - name of the open section: home, pieces, resellers, reports, profile or null
  * @param onCode - called with a typed code. It returns the text shown when the piece does not exist
  * @param onScan - called when the camera button is pressed
  * @param testMode - true to show that the data stays only on this device
@@ -56,6 +58,7 @@ export function SideMenu({ current, onCode, onScan, testMode, bell }) {
           <Icon name="scan" />Usar a câmera
         </button>
       </div>
+      <ProfileButton side active={current === 'profile'} />
     </aside>
   );
 }

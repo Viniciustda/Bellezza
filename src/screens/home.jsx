@@ -8,7 +8,6 @@
 
 import { useApp } from '../app-context.js';
 import { Icon } from '../components/icon.jsx';
-import { LegalLinks } from '../components/legal-links.jsx';
 import { navigate } from '../services/router.js';
 import { formatMoney, formatTime, formatToday, startOfToday } from '../services/format.js';
 
@@ -35,24 +34,10 @@ function saleTitle(sale) {
  * @return screen element
  */
 export function Home() {
-  const { data, user, storage, showMessage } = useApp();
+  const { data } = useApp();
   const today = startOfToday();
   const sales = data.todaySales.filter((sale) => sale.createdAt >= today);
   const total = sales.reduce((sum, sale) => sum + sale.total, 0);
-
-  /**
-   * @author Vinicius Trindade
-   * @date Dec 6, 2026
-   *
-   * @brief Signs out, only with internet so nothing waiting to be sent is lost.
-   */
-  function signOut() {
-    if (!navigator.onLine) {
-      showMessage('Conecte na internet antes de sair.');
-      return;
-    }
-    storage.signOut();
-  }
 
   return (
     <main class="screen">
@@ -92,12 +77,6 @@ export function Home() {
           </div>
         ))}
       </section>
-      {storage.mode === 'cloud' && (
-        <p class="account">
-          Conta: {user.email} · <button class="link-button" style={{ fontSize: '14px', minHeight: '32px' }} onClick={signOut}>Sair</button>
-        </p>
-      )}
-      <LegalLinks />
     </main>
   );
 }

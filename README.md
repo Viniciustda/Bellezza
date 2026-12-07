@@ -60,11 +60,11 @@ Bellezza/
 
 | File | What it does |
 |---|---|
-| `catalog.js` | Piece types, materials, audiences, payments, removal reasons, sizes and the commission |
+| `catalog.js` | Piece types, materials, audiences, payments, removal reasons, sizes, the commission and text limits |
 | `codes.js` | Formats and reads piece codes |
 | `code-reservation.js` | Block of piece numbers reserved in the cloud for offline use |
 | `storage.js` | Chooses the storage: Firestore or local test storage |
-| `storage-firestore.js` | Google sign in, access levels, invites and Firestore with offline cache |
+| `storage-firestore.js` | Google sign in, access levels, invites, account deletion and Firestore with offline cache |
 | `storage-local.js` | Test storage kept in the browser, which can also open the reseller app |
 | `inventory.js` | Suppliers, purchases, edits, removals and sales |
 | `piece-history.js` | Entries of the history kept in each piece |
@@ -74,8 +74,9 @@ Bellezza/
 | `reseller-sales.js` | Reseller operations: mark sales and report money sent |
 | `live-data.js` | Hook with the owner data: pieces, suppliers, today's sales, resellers and boxes |
 | `reseller-data.js` | Hook with the box of the signed in reseller |
+| `profile.js` | Hook with the personal data of the signed in account and its save function |
 | `reports.js` | Numbers of the reports screen |
-| `legal-texts.js` | Privacy policy (LGPD) and terms of use, in Portuguese |
+| `legal-texts.js` | Privacy policy (LGPD), terms of use and copyright notice, in Portuguese |
 | `piece-order.js` | Orders the pieces list by purchase date, or by type and material |
 | `search.js` | Finds pieces by code or by words |
 | `use-photo.js` | Hook that loads the large photo of a piece |
@@ -98,23 +99,26 @@ Bellezza/
 | `box-money.jsx` | Card with the money of a box |
 | `chip-group.jsx` | Row of round buttons to pick one option |
 | `code-entry.jsx` | Field to type a piece code, with an OK button |
+| `delete-account-sheet.jsx` | Panel that explains what deleting the account erases and asks to confirm |
 | `header.jsx` | Black top bar with the logo and the back button |
 | `icon.jsx` | Line icons, including one per piece type |
-| `legal-links.jsx` | Footer with the privacy and terms links and the copyright notice |
+| `legal-links.jsx` | Footer of the access screens with the privacy and terms links and the copyright notice |
 | `name-sheet.jsx` | Panel that asks for a name, used for new suppliers |
 | `nav-bar.jsx` | Owner bottom bar with Home, Pieces, the scan button, Resellers and Reports |
 | `notice-bell.jsx` | Bell with the sales marked by the resellers |
+| `personal-data-form.jsx` | Form of the profile with the name and, for a reseller, the city and WhatsApp |
 | `photo-picker.jsx` | Button that takes or picks a photo and shows it |
 | `piece-card.jsx` | Card of a piece in the pieces grid |
 | `piece-label.jsx` | Sticker with logo, QR code, price, code and size |
 | `piece-row.jsx` | Line of a piece in a list, with optional actions |
 | `piece-thumb.jsx` | Photo of a piece, or the icon of its type |
+| `profile-button.jsx` | Button with the account initials that opens the profile, in the top bar and in the side menu |
 | `qr-image.jsx` | QR code drawn as SVG |
 | `reason-sheet.jsx` | Panel that asks why pieces leave the stock and asks to confirm |
-| `reseller-nav.jsx` | Reseller bottom bar with her two tabs |
+| `reseller-nav.jsx` | Reseller bottom bar with her box, her balance and her profile |
 | `reseller-sale-sheet.jsx` | Panel where the reseller reviews and confirms a sale |
 | `scanner-overlay.jsx` | Camera that reads the QR sticker, with a field to type the code |
-| `side-menu.jsx` | Black side menu shown on large screens, with the code field |
+| `side-menu.jsx` | Black side menu shown on large screens, with the code field and the profile |
 | `toast.jsx` | Short message with an optional undo button |
 
 ### `src/screens/`
@@ -136,6 +140,7 @@ Bellezza/
 | `settlement.jsx` | Settlement: check the returned pieces and receive |
 | `reports.jsx` | Sales and profit of a month, where the pieces are and what is left to receive |
 | `legal-page.jsx` | Privacy policy or terms of use, open without sign in |
+| `profile.jsx` | Profile of the owner or of a reseller: personal data, legal pages, sign out and account deletion |
 | `reseller/my-box.jsx` | Reseller box, where she marks the pieces she sold |
 | `reseller/my-balance.jsx` | Reseller balance and the button to report a Pix |
 
@@ -153,7 +158,7 @@ Firestore collections:
 
 | Collection | Document id | Content |
 |---|---|---|
-| meta/owner | fixed | uid of the owner account, written once |
+| meta/owner | fixed | uid of the owner account, written once and erased only when the owner deletes her account |
 | meta/counters | fixed | next free piece number |
 | pieces | piece code | name, type, material, size, audience, cost, price, thumb, photoId, supplier, purchase, status (stock, reseller, sold or removed), reseller, removal reason, sale, sold price, channel, commission and history |
 | photos | generated | larger photo of one or more pieces |
@@ -165,14 +170,15 @@ Firestore collections:
 | boxItems | piece code | what the reseller sees of a piece (no cost or supplier) and her sale mark |
 | invites | token | reseller of the invite and the account that used it |
 | members | account uid | reseller linked to a Google account |
+| profiles | account uid | name the owner chose for herself |
 
 Access rules:
 
 | Account | Can do |
 |---|---|
 | Owner | Read and write every collection |
-| Reseller | Read her box and its items, mark and unmark sales, update the money she sent |
-| Any signed in account | Read meta/owner, open an unused invite and link itself to its reseller once |
+| Reseller | Read her box and its items, mark and unmark sales, update the money she sent, correct her own name, city and WhatsApp, and remove her own link to the box |
+| Any signed in account | Read meta/owner, open an unused invite and link itself to its reseller once, and keep its own profile |
 
 Photos are JPEG data URLs saved inside the documents (thumb about 5 KB, photo about 60 KB),
 so the project needs no Cloud Storage and stays on the free Spark plan.
@@ -222,7 +228,14 @@ The sticker size is set at the top of `src/styles/labels.css` (40 mm by 25 mm on
 
 The privacy policy and the terms of use are in `src/data/legal-texts.js`, with the names and the
 contact e-mail in `src/config/legal-config.js`. The app shows them at `#/privacidade` and
-`#/termos`, linked from the sign in screen, the home screen and the reseller balance.
+`#/termos`, linked from the sign in screen and from the profile screen.
+
+## Account deletion
+
+The profile screen deletes the signed in account after Google confirms it. For the owner it
+erases every document of the store and the owner document, so the next account to sign in can
+become the owner. For a reseller it removes only her link to the box, and her box, sales and
+settlements stay with the owner. In test mode it erases the test data of the device.
 
 ## License
 

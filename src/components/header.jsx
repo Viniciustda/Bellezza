@@ -16,7 +16,8 @@ import { goBack } from '../services/router.js';
  * @brief Draws the top bar.
  *
  * @param canGoBack - true to show the back button
- * @param testMode - true to show that the data stays only on this device
+ * @param testMode - true to show that the data stays only on this device. Inner screens leave the
+ * badge out to keep room for the back button
  * @param children - optional elements on the right side, such as the notice bell
  * @return header element
  */
@@ -33,7 +34,7 @@ export function Header({ canGoBack, testMode, children }) {
         </div>
       </div>
       <div class="header-right">
-        {testMode && <span class="test-badge">Modo de teste</span>}
+        {testMode && !canGoBack && <span class="test-badge">Modo de teste</span>}
         {children}
       </div>
     </header>

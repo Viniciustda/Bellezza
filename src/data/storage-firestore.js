@@ -10,21 +10,48 @@
 
 import { initializeApp } from 'firebase/app';
 import {
-  getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut
+  getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut,
+  reauthenticateWithPopup, deleteUser
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, getDoc, onSnapshot, query, where, writeBatch, runTransaction, setDoc,
-  terminate, clearIndexedDbPersistence
+  collection, doc, getDoc, getDocFromServer, getDocsFromServer, onSnapshot, query, where, limit, writeBatch,
+  runTransaction, setDoc, terminate, clearIndexedDbPersistence, waitForPendingWrites
 } from 'firebase/firestore';
 import { createCodeReservation } from './code-reservation.js';
 
 const OWNER_CACHE_KEY = 'bellezza-owner-uid';
+// Every key this app keeps in the browser starts with this prefix.
+const APP_KEY_PREFIX = 'bellezza-';
+// Collections erased when the owner deletes her account. The meta documents go last.
+const OWNER_COLLECTIONS = ['pieces', 'photos', 'suppliers', 'purchases', 'sales', 'resellers', 'boxes',
+  'boxItems', 'invites', 'members', 'profiles'];
 const RESELLER_CACHE_KEY = 'bellezza-reseller';
 // Firestore accepts up to 500 writes in one batch.
 const MAX_BATCH_WRITES = 500;
 // Convention: time to wait for the cloud before using the numbers already on the device.
 const RESERVE_TIMEOUT_MS = 6000;
+// Convention: time to wait for the cloud during sign out and account deletion before giving up.
+const CLOUD_TIMEOUT_MS = 20000;
+// Convention: documents read per step of the store erase, small because photos are about 60 KB each.
+const ERASE_PAGE_SIZE = 50;
+
+/**
+ * @author Vinicius Trindade
+ * @date Dec 7, 2026
+ *
+ * @brief Fails a promise that the cloud does not answer in time.
+ *
+ * @param promise - promise to wait for
+ * @param milliseconds - time limit
+ * @return promise that rejects with a timeout error after the limit
+ */
+function withTimeout(promise, milliseconds) {
+  const timeout = new Promise((resolve, reject) => {
+    setTimeout(() => reject(new Error('timeout')), milliseconds);
+  });
+  return Promise.race([promise, timeout]);
+}
 
 /**
  * @author Vinicius Trindade
@@ -60,10 +87,7 @@ export function createFirestoreStorage(config) {
       tx.set(counterRef, { nextNumber: first + count });
       return first;
     });
-    const timeout = new Promise((resolve, reject) => {
-      setTimeout(() => reject(new Error('timeout')), RESERVE_TIMEOUT_MS);
-    });
-    return Promise.race([transaction, timeout]);
+    return withTimeout(transaction, RESERVE_TIMEOUT_MS);
   }
 
   const reservation = createCodeReservation(config.projectId, reserveInCloud);
@@ -112,6 +136,62 @@ export function createFirestoreStorage(config) {
       localStorage.removeItem(RESELLER_CACHE_KEY);
     }
     return null;
+  }
+
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Deletes documents in one batch and waits for the cloud.
+   *
+   * @param references - up to MAX_BATCH_WRITES document references
+   * @return promise that resolves when the cloud confirms, or rejects after the time limit
+   */
+  function deleteBatch(references) {
+    const batch = writeBatch(firestore);
+    references.forEach((reference) => batch.delete(reference));
+    return withTimeout(batch.commit(), CLOUD_TIMEOUT_MS);
+  }
+
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Erases every document of the store, a few at a time, with the owner document last.
+   *
+   * Each step deletes what it read, so a new try continues where the last one stopped.
+   *
+   * @return promise that resolves when the cloud confirms
+   */
+  async function eraseStore() {
+    for (const name of OWNER_COLLECTIONS) {
+      for (;;) {
+        const page = await withTimeout(getDocsFromServer(query(collection(firestore, name), limit(ERASE_PAGE_SIZE))), CLOUD_TIMEOUT_MS);
+        if (page.empty) break;
+        await deleteBatch(page.docs.map((item) => item.ref));
+      }
+    }
+    await deleteBatch([counterRef]);
+    await deleteBatch([ownerRef]);
+  }
+
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Erases the offline cache of the cloud data, then reloads the app.
+   *
+   * The reload happens even when another open tab keeps the cache in use.
+   *
+   * @return promise that resolves before the reload
+   */
+  async function clearCacheAndReload() {
+    try {
+      await terminate(firestore);
+      await clearIndexedDbPersistence(firestore);
+    } finally {
+      window.location.reload();
+    }
   }
 
   return {
@@ -270,17 +350,45 @@ export function createFirestoreStorage(config) {
      * @author Vinicius Trindade
      * @date Dec 6, 2026
      *
-     * @brief Signs out of the Google account, erases the stock kept on this device and reloads the app.
+     * @brief Signs out of the Google account, erases the data kept on this device and reloads the app.
      *
-     * @return promise that resolves after the sign out
+     * It first waits until the cloud has every change made on this device.
+     *
+     * @return promise that resolves after the sign out, or rejects when changes are still waiting
      */
     async signOut() {
+      await withTimeout(waitForPendingWrites(firestore), CLOUD_TIMEOUT_MS);
       localStorage.removeItem(OWNER_CACHE_KEY);
       localStorage.removeItem(RESELLER_CACHE_KEY);
       await firebaseSignOut(auth);
-      await terminate(firestore);
-      await clearIndexedDbPersistence(firestore);
-      window.location.reload();
+      await clearCacheAndReload();
+    },
+
+    /**
+     * @author Vinicius Trindade
+     * @date Dec 7, 2026
+     *
+     * @brief Deletes the signed in account and reloads the app.
+     *
+     * Google asks the user to confirm the account first. For the owner it erases every document of
+     * the store, unless an earlier try already did. For a reseller it removes the link to her box,
+     * and the box stays with the owner.
+     *
+     * @param resellerId - id of the reseller, or null for the owner
+     * @return promise that resolves after the account is deleted
+     */
+    async deleteAccount(resellerId) {
+      const firebaseUser = auth.currentUser;
+      await reauthenticateWithPopup(firebaseUser, new GoogleAuthProvider());
+      if (resellerId) {
+        await deleteBatch([doc(firestore, 'members', firebaseUser.uid)]);
+      } else {
+        const owner = await withTimeout(getDocFromServer(ownerRef), CLOUD_TIMEOUT_MS);
+        if (owner.exists() && owner.data().uid === firebaseUser.uid) await eraseStore();
+      }
+      await deleteUser(firebaseUser);
+      Object.keys(localStorage).filter((key) => key.startsWith(APP_KEY_PREFIX)).forEach((key) => localStorage.removeItem(key));
+      await clearCacheAndReload();
     },
 
     /**

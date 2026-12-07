@@ -8,6 +8,7 @@
 
 import { useState } from 'preact/hooks';
 import { useApp } from '../app-context.js';
+import { NAME_MAX_LENGTH, PHONE_MAX_LENGTH } from '../data/catalog.js';
 import { goBack, navigate } from '../services/router.js';
 
 /**
@@ -72,15 +73,15 @@ function ResellerForm({ current }) {
       <form class="card form-card" onSubmit={save}>
         <label class="field">
           <span class="label">Nome</span>
-          <input class="input" value={name} onInput={(event) => setName(event.target.value)} placeholder="Ex.: Ana Souza" autoFocus={!current} />
+          <input class="input" value={name} onInput={(event) => setName(event.target.value)} placeholder="Ex.: Ana Souza" autoFocus={!current} maxLength={NAME_MAX_LENGTH} />
         </label>
         <label class="field">
           <span class="label">Cidade (se quiser)</span>
-          <input class="input" value={city} onInput={(event) => setCity(event.target.value)} placeholder="Ex.: Campinas" />
+          <input class="input" value={city} onInput={(event) => setCity(event.target.value)} placeholder="Ex.: Campinas" maxLength={NAME_MAX_LENGTH} />
         </label>
         <label class="field">
           <span class="label">WhatsApp (com DDD)</span>
-          <input class="input" value={phone} onInput={(event) => setPhone(event.target.value)} placeholder="Ex.: (19) 99999-9999" inputMode="tel" />
+          <input class="input" value={phone} onInput={(event) => setPhone(event.target.value)} placeholder="Ex.: (19) 99999-9999" inputMode="tel" maxLength={PHONE_MAX_LENGTH} />
         </label>
         <button class="button primary large" type="submit" disabled={!name.trim()}>Salvar</button>
       </form>

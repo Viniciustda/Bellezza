@@ -3,10 +3,11 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Footer with the links to the privacy policy and the terms of use, and the copyright notice.
+ * @brief Footer of the access screens, with the links to the privacy policy and the terms of use and
+ * the copyright notice.
  */
 
-import { LEGAL } from '../config/legal-config.js';
+import { COPYRIGHT_NOTICE } from '../data/legal-texts.js';
 
 /**
  * @author Vinicius Trindade
@@ -23,7 +24,7 @@ export function LegalLinks({ dark }) {
       <a href="#/privacidade">Privacidade</a>
       <span aria-hidden="true">·</span>
       <a href="#/termos">Termos de uso</a>
-      <span class="copyright">{'© ' + LEGAL.copyrightYear + ' ' + LEGAL.author + '. Todos os direitos reservados.'}</span>
+      <span class="copyright">{COPYRIGHT_NOTICE}</span>
     </footer>
   );
 }

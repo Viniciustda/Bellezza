@@ -241,6 +241,21 @@ export function createLocalStorage() {
 
     /**
      * @author Vinicius Trindade
+     * @date Dec 7, 2026
+     *
+     * @brief Erases the test data of this device and reloads the app.
+     *
+     * @return promise that resolves after the data is erased
+     */
+    async deleteAccount() {
+      localStorage.removeItem(DATABASE_KEY);
+      localStorage.removeItem(TEST_RESELLER_KEY);
+      window.location.hash = '#/';
+      window.location.reload();
+    },
+
+    /**
+     * @author Vinicius Trindade
      * @date Dec 6, 2026
      *
      * @brief Does nothing in test mode, where the user is already the owner.

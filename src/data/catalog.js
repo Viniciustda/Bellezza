@@ -47,6 +47,11 @@ export const STATUS_LABELS = {
 // Commission of every reseller, set by the owner: 10% of what she sells.
 export const COMMISSION_RATE = 0.1;
 
+// Convention: longest name or city accepted, the same limit as in firestore.rules.
+export const NAME_MAX_LENGTH = 80;
+// Convention: longest WhatsApp number text accepted, the same limit as in firestore.rules.
+export const PHONE_MAX_LENGTH = 30;
+
 /**
  * @author Vinicius Trindade
  * @date Dec 6, 2026

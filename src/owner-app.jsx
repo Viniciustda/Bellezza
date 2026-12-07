@@ -12,11 +12,13 @@ import { Header } from './components/header.jsx';
 import { Icon } from './components/icon.jsx';
 import { NavBar } from './components/nav-bar.jsx';
 import { NoticeBell, markKey } from './components/notice-bell.jsx';
+import { ProfileButton } from './components/profile-button.jsx';
 import { ScannerOverlay } from './components/scanner-overlay.jsx';
 import { SideMenu } from './components/side-menu.jsx';
 import { Toast } from './components/toast.jsx';
 import { createInventory } from './data/inventory.js';
 import { useLiveData } from './data/live-data.js';
+import { useProfile } from './data/profile.js';
 import { createResellers } from './data/resellers.js';
 import { BoxAdd } from './screens/box-add.jsx';
 import { Home } from './screens/home.jsx';
@@ -24,6 +26,7 @@ import { Labels } from './screens/labels.jsx';
 import { PieceEdit } from './screens/piece-edit.jsx';
 import { PieceView } from './screens/piece-view.jsx';
 import { Pieces } from './screens/pieces.jsx';
+import { Profile } from './screens/profile.jsx';
 import { Purchase } from './screens/purchase.jsx';
 import { Reports } from './screens/reports.jsx';
 import { ResellerEdit } from './screens/reseller-edit.jsx';
@@ -37,7 +40,7 @@ import { useMessage } from './services/use-message.js';
 const SEEN_KEY = 'bellezza-notices-seen';
 
 // Side menu and bottom bar section of the first part of each path.
-const SECTIONS = { pecas: 'pieces', peca: 'pieces', revendedoras: 'resellers', revendedora: 'resellers', relatorios: 'reports' };
+const SECTIONS = { pecas: 'pieces', peca: 'pieces', revendedoras: 'resellers', revendedora: 'resellers', relatorios: 'reports', perfil: 'profile' };
 
 /**
  * @author Vinicius Trindade
@@ -84,6 +87,7 @@ function pickScreen(route, first, second, third) {
   if (first === 'revendedora' && second && third === 'acerto') return { screen: <Settlement key={second} id={second} />, section: null, canGoBack: true };
   if (first === 'revendedora' && second) return { screen: <ResellerView key={second} id={second} />, section: 'resellers', canGoBack: true };
   if (first === 'relatorios') return { screen: <Reports />, section: 'reports', canGoBack: false };
+  if (first === 'perfil') return { screen: <Profile />, section: 'profile', canGoBack: false };
   return { screen: <Home />, section: 'home', canGoBack: false };
 }
 
@@ -120,6 +124,7 @@ export function OwnerApp({ storage, user, route }) {
   const [scanning, setScanning] = useState(false);
   const [seen, setSeen] = useState(readSeen);
   const data = useLiveData(storage, showLoadError);
+  const profile = useProfile(storage, user, null, showLoadError, showSaveError);
   const piecesRef = useRef(data.piecesByCode);
   piecesRef.current = data.piecesByCode;
 
@@ -189,12 +194,15 @@ export function OwnerApp({ storage, user, route }) {
   const resellers = useMemo(() => createResellers(storage, showSaveError), [storage]);
   const { screen, section, menu, canGoBack } = chooseScreen(route);
   const testMode = storage.mode === 'local';
-  const context = { data, inventory, resellers, storage, user, showMessage, getPiece };
+  const context = { data, inventory, resellers, storage, user, profile, showMessage, getPiece };
 
   return (
     <AppContext.Provider value={context}>
       <div class="app">
-        <Header canGoBack={canGoBack} testMode={testMode}><NoticeBell seen={seen} onSeen={markNoticesSeen} /></Header>
+        <Header canGoBack={canGoBack} testMode={testMode}>
+          <NoticeBell seen={seen} onSeen={markNoticesSeen} />
+          <ProfileButton />
+        </Header>
         <SideMenu current={menu} onCode={openScanned} onScan={() => setScanning(true)} testMode={testMode} bell={<NoticeBell seen={seen} onSeen={markNoticesSeen} />} />
         <div class="content">
           {canGoBack && <button class="desktop-back" onClick={goBack}><Icon name="back" />Voltar</button>}

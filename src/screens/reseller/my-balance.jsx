@@ -8,7 +8,6 @@
 
 import { useApp } from '../../app-context.js';
 import { BoxMoney } from '../../components/box-money.jsx';
-import { LegalLinks } from '../../components/legal-links.jsx';
 import { PieceRow } from '../../components/piece-row.jsx';
 import { commissionOf, summarizeBox } from '../../data/box-math.js';
 import { COMMISSION_RATE } from '../../data/catalog.js';
@@ -23,7 +22,7 @@ import { formatDate, formatMoney } from '../../services/format.js';
  * @return screen element
  */
 export function MyBalance() {
-  const { boxData, sales, storage, user, showMessage } = useApp();
+  const { boxData, sales, showMessage } = useApp();
   const summary = summarizeBox(boxData.items, boxData.box);
   const rate = boxData.box && boxData.box.commissionRate !== undefined ? boxData.box.commissionRate : COMMISSION_RATE;
 
@@ -38,21 +37,6 @@ export function MyBalance() {
     const before = summary.paid;
     sales.setPaid(before + summary.owed);
     showMessage('Pix informado. A Bellezza vai conferir.', () => sales.setPaid(before));
-  }
-
-  /**
-   * @author Vinicius Trindade
-   * @date Dec 6, 2026
-   *
-   * @brief Signs out, only with internet so nothing waiting to be sent is lost.
-   */
-  function signOut() {
-    if (!navigator.onLine) {
-      showMessage('Conecte na internet antes de sair.');
-      return;
-    }
-    if (storage.mode === 'local') storage.viewAsReseller(null);
-    else storage.signOut();
   }
 
   return (
@@ -76,12 +60,6 @@ export function MyBalance() {
           <PieceRow key={item.code} piece={item} detail={'vendida ' + formatDate(item.soldAt) + (item.customer ? ' · ' + item.customer : '') + ' · ganho ' + formatMoney(commissionOf(item.price, rate))} />
         ))}
       </section>
-      <p class="account">
-        {storage.mode === 'local' ? 'Modo de teste' : 'Conta: ' + user.email} · <button class="link-button small" onClick={signOut}>
-          {storage.mode === 'local' ? 'Voltar para a dona' : 'Sair'}
-        </button>
-      </p>
-      <LegalLinks />
     </main>
   );
 }

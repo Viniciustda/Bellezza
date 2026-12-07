@@ -13,6 +13,8 @@ import { LEGAL } from '../config/legal-config.js';
 
 const COMMISSION_PERCENT = Math.round(COMMISSION_RATE * 100);
 
+export const COPYRIGHT_NOTICE = '© ' + LEGAL.copyrightYear + ' ' + LEGAL.author + '. Todos os direitos reservados.';
+
 export const PRIVACY_POLICY = {
   title: 'Política de privacidade',
   sections: [
@@ -51,7 +53,7 @@ export const PRIVACY_POLICY = {
     {
       title: 'Dados no seu aparelho',
       paragraphs: [
-        'Para funcionar sem internet, o app guarda uma cópia dos dados no navegador do aparelho. Essa cópia é apagada quando você toca em "Sair".'
+        'Para funcionar sem internet, o app guarda uma cópia dos dados no navegador do aparelho. Essa cópia é apagada quando você toca em "Sair da conta" ou em "Apagar conta", na tela Perfil.'
       ]
     },
     {
@@ -63,7 +65,8 @@ export const PRIVACY_POLICY = {
     {
       title: 'Seus direitos',
       paragraphs: [
-        'Você pode pedir a qualquer momento, pelo e-mail ' + LEGAL.contactEmail + ': a confirmação de que os seus dados são tratados, o acesso a eles, a correção de dados errados, a anonimização, o bloqueio ou a eliminação do que for desnecessário, a portabilidade, a informação sobre com quem eles são compartilhados e a revogação do consentimento, quando ele for a base do tratamento (art. 18 da LGPD).',
+        'Na tela Perfil do app, você mesma corrige o seu nome e os seus contatos e pode apagar a sua conta. Ao apagar a conta de revendedora, o acesso termina, e as peças, as vendas e os acertos continuam registrados pelo tempo exigido por lei.',
+        'Você também pode pedir a qualquer momento, pelo e-mail ' + LEGAL.contactEmail + ': a confirmação de que os seus dados são tratados, o acesso a eles, a correção de dados errados, a anonimização, o bloqueio ou a eliminação do que for desnecessário, a portabilidade, a informação sobre com quem eles são compartilhados e a revogação do consentimento, quando ele for a base do tratamento (art. 18 da LGPD).',
         'Se achar que o seu pedido não foi atendido, você também pode reclamar na Autoridade Nacional de Proteção de Dados (ANPD).'
       ]
     },
@@ -120,7 +123,7 @@ export const TERMS_OF_USE = {
     {
       title: 'Direitos sobre o sistema',
       paragraphs: [
-        'O software Bellezza, incluindo o código-fonte, o design e os textos, é de autoria de ' + LEGAL.author + '. © ' + LEGAL.copyrightYear + ' ' + LEGAL.author + '. Todos os direitos reservados.',
+        'O software Bellezza, incluindo o código-fonte, o design e os textos, é de autoria de ' + LEGAL.author + '. ' + COPYRIGHT_NOTICE,
         'Mesmo com o código visível no GitHub, não é dada nenhuma licença para copiar, modificar, distribuir ou usar o código ou o design, no todo ou em parte, sem autorização por escrito do autor.',
         'A marca e o logo Bellezza Semi Joias pertencem à ' + LEGAL.brand + '.'
       ]

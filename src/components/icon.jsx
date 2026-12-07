@@ -25,10 +25,10 @@ const PATHS = {
   chart: 'M5 20V10M12 20V4M19 20v-7',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
-  link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
   whatsapp: 'M4 20l1.3-4A8 8 0 1 1 8 18.7zM9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
-  wallet: 'M4 7h15v12H4zM4 7l11-3v3M15 13h2'
+  wallet: 'M4 7h15v12H4zM4 7l11-3v3M15 13h2',
+  user: 'M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8M4 20c0-4 3.6-6 8-6s8 2 8 6'
 };
 
 export const TYPE_ICON_PATHS = {
