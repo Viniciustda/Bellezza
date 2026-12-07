@@ -30,6 +30,7 @@ export function PieceView({ code }) {
   const piece = data.piecesByCode.get(code);
   const image = usePhoto(storage, piece ? piece.photoId : null);
   const [askReason, setAskReason] = useState(false);
+  const [confirmReturn, setConfirmReturn] = useState(false);
 
   if (!piece) {
     return (
@@ -60,6 +61,18 @@ export function PieceView({ code }) {
     inventory.removePieces([piece], reason);
     setAskReason(false);
     showMessage(piece.code + ' saiu do estoque.', () => inventory.undoRemoval([getPiece(piece.code)]));
+  }
+
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 6, 2026
+   *
+   * @brief Puts the piece back in the stock.
+   */
+  function returnPiece() {
+    inventory.returnToStock(piece);
+    setConfirmReturn(false);
+    showMessage(piece.code + ' voltou para o estoque.');
   }
 
   return (
@@ -105,8 +118,21 @@ export function PieceView({ code }) {
             <button class="button outline" onClick={() => navigate('/revendedora/' + reseller.id)}>Abrir a caixinha da {firstName(reseller.name)}</button>
           )}
           {inStock && <button class="link-button danger" onClick={() => setAskReason(true)}>Tirar do estoque</button>}
-          {piece.status === PIECE_STATUS.REMOVED && (
-            <button class="link-button" onClick={() => inventory.returnToStock(piece)}>Voltar para o estoque</button>
+          {(piece.status === PIECE_STATUS.REMOVED || piece.status === PIECE_STATUS.SOLD) && !confirmReturn && (
+            <button class="link-button" onClick={() => setConfirmReturn(true)}>Voltar para o estoque</button>
+          )}
+          {confirmReturn && (
+            <div class="confirm">
+              <p>
+                {piece.status === PIECE_STATUS.SOLD
+                  ? 'A venda desta peça é desfeita e ela sai dos relatórios. A peça volta para o estoque. Continuar?'
+                  : 'A peça volta para o estoque. Continuar?'}
+              </p>
+              <div class="field-row">
+                <button class="button quiet" onClick={() => setConfirmReturn(false)}>Cancelar</button>
+                <button class="button primary" onClick={returnPiece}>Voltar para o estoque</button>
+              </div>
+            </div>
           )}
           <section class="field" style={{ gap: '10px' }}>
             <h2 style={{ marginTop: '6px' }}>Histórico</h2>

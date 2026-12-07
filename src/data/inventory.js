@@ -188,17 +188,19 @@ export function createInventory(storage, onError) {
      * @author Vinicius Trindade
      * @date Dec 6, 2026
      *
-     * @brief Puts a piece that left the stock back in it.
+     * @brief Puts a piece that was taken out or sold back in the stock. A sold piece stops counting
+     * in the reports.
      *
-     * @param piece - piece out of the stock
+     * @param piece - piece out of the stock or sold
      */
     returnToStock(piece) {
-      send([{
-        type: 'update', collection: 'pieces', id: piece.code, data: {
-          status: PIECE_STATUS.STOCK, removedReason: null, updatedAt: Date.now(),
-          history: withHistory(piece, 'Voltou para o estoque')
-        }
-      }]);
+      const sold = piece.status === PIECE_STATUS.SOLD;
+      const data = {
+        status: PIECE_STATUS.STOCK, removedReason: null, resellerId: null, updatedAt: Date.now(),
+        history: withHistory(piece, sold ? 'Voltou para o estoque (a venda foi desfeita)' : 'Voltou para o estoque')
+      };
+      if (sold) Object.assign(data, { saleId: null, soldPrice: null, soldAt: null, soldChannel: null, commission: null });
+      send([{ type: 'update', collection: 'pieces', id: piece.code, data }]);
     },
 
     /**
