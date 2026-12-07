@@ -3,7 +3,8 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Screen of one reseller: money of the box, actions, app access and the pieces with her.
+ * @brief Screen of one reseller: money of the box, actions, app access, the pieces with her and the
+ * option to close or reopen her.
  */
 
 import { useState } from 'preact/hooks';
@@ -12,7 +13,7 @@ import { BoxMoney } from '../components/box-money.jsx';
 import { Icon } from '../components/icon.jsx';
 import { PieceRow } from '../components/piece-row.jsx';
 import { ScannerOverlay } from '../components/scanner-overlay.jsx';
-import { summarizeBox } from '../data/box-math.js';
+import { canClose, summarizeBox } from '../data/box-math.js';
 import { COMMISSION_RATE } from '../data/catalog.js';
 import { navigate } from '../services/router.js';
 import { copyText, inviteLink, whatsappLink } from '../services/share.js';
@@ -46,6 +47,7 @@ export function ResellerView({ id }) {
   const { data, resellers, storage, showMessage, getPiece } = useApp();
   const [removing, setRemoving] = useState(false);
   const [confirmRenew, setConfirmRenew] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const reseller = data.resellersById.get(id);
 
   if (!reseller) {
@@ -121,6 +123,56 @@ export function ResellerView({ id }) {
 
   /**
    * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Asks to confirm the closing, or says what is missing to close.
+   */
+  function askClose() {
+    if (!canClose(items, box)) {
+      showMessage('Para encerrar, tire todas as peças da caixinha e faça o acerto antes.');
+      return;
+    }
+    setConfirmClose(true);
+  }
+
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Closes the reseller and goes back to the list, with undo.
+   */
+  function close() {
+    resellers.closeReseller(reseller, data.members);
+    setConfirmClose(false);
+    navigate('/revendedoras', true);
+    showMessage(name + ' foi encerrada.', () => resellers.reopenReseller(reseller));
+  }
+
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Draws the button that closes the reseller and its confirmation.
+   *
+   * @return element
+   */
+  function renderClose() {
+    if (!confirmClose) {
+      return <button class="link-button danger" onClick={askClose}>Encerrar revendedora</button>;
+    }
+    return (
+      <div class="confirm">
+        <p>{name + ' perde o acesso ao app e sai da lista. As vendas e os acertos dela continuam nos relatórios. Dá para reativar depois.'}</p>
+        <div class="field-row">
+          <button class="button quiet" onClick={() => setConfirmClose(false)}>Cancelar</button>
+          <button class="button danger" onClick={close}>Encerrar</button>
+        </div>
+      </div>
+    );
+  }
+
+  /**
+   * @author Vinicius Trindade
    * @date Dec 6, 2026
    *
    * @brief Draws the card with the access of the reseller to her app.
@@ -160,6 +212,22 @@ export function ResellerView({ id }) {
     );
   }
 
+  if (reseller.closedAt) {
+    return (
+      <main class="screen narrow">
+        <div class="profile">
+          <span class="avatar large">{initials(reseller.name)}</span>
+          <div class="row-main">
+            <h1>{reseller.name}</h1>
+            <span class="muted">{'Encerrada em ' + formatDate(reseller.closedAt)}</span>
+          </div>
+        </div>
+        <p class="lead">As vendas e os acertos dela continuam nos relatórios. Ao reativar, ela ganha um link novo para entrar no app.</p>
+        <button class="button primary" onClick={() => { resellers.reopenReseller(reseller); showMessage(name + ' foi reativada.'); }}>Reativar revendedora</button>
+      </main>
+    );
+  }
+
   const inviteText = 'Oi, ' + name + '! Este é o seu acesso ao app da Bellezza: ' + link + '\nAbra o link e entre com a sua conta Google.';
 
   return (
@@ -196,6 +264,7 @@ export function ResellerView({ id }) {
             ))}
           </section>
           <div class="mobile-only">{renderAccess()}</div>
+          <div class="mobile-only">{renderClose()}</div>
         </div>
         <div class="split-side">
           <BoxMoney summary={summary} soldLabel="Ela já marcou como vendido" commissionLabel={'Comissão dela (' + rate + '%)'} paidLabel="Já mandou" owedLabel="Falta receber, por enquanto" />
@@ -206,6 +275,7 @@ export function ResellerView({ id }) {
           </div>
           <button class="button primary" onClick={() => navigate('/revendedora/' + id + '/acerto')} disabled={items.length === 0}>Fazer acerto</button>
           <div class="desktop-only">{renderAccess()}</div>
+          <div class="desktop-only">{renderClose()}</div>
         </div>
       </div>
       {removing && (

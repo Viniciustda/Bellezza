@@ -59,3 +59,17 @@ export function summarizeBox(items, box) {
     owed: roundMoney(soldTotal - commission - paid)
   };
 }
+
+/**
+ * @author Vinicius Trindade
+ * @date Dec 7, 2026
+ *
+ * @brief Checks whether a reseller can be closed: no pieces with her and no money to settle.
+ *
+ * @param items - box items
+ * @param box - box document, or undefined
+ * @return true when the box is empty and settled
+ */
+export function canClose(items, box) {
+  return (items || []).length === 0 && !(box && box.paid);
+}

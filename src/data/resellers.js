@@ -3,7 +3,7 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Owner operations on resellers: registration, invite link and the pieces of each box.
+ * @brief Owner operations on resellers: registration, invite link, closing and the pieces of each box.
  *
  * Like the stock operations, every write goes to the storage without waiting for the cloud.
  */
@@ -71,6 +71,24 @@ export function createResellers(storage, onError) {
     return { type: 'set', collection: 'invites', id: token, data: { resellerId, usedBy: null, usedAt: null, createdAt: Date.now() } };
   }
 
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Builds the writes that end the app access of a reseller: her invite and her linked accounts.
+   *
+   * @param reseller - reseller
+   * @param members - all linked accounts
+   * @return list of delete writes
+   */
+  function accessRemovalWrites(reseller, members) {
+    const writes = members
+      .filter((item) => item.resellerId === reseller.id)
+      .map((member) => ({ type: 'delete', collection: 'members', id: member.id }));
+    if (reseller.inviteToken) writes.push({ type: 'delete', collection: 'invites', id: reseller.inviteToken });
+    return writes;
+  }
+
   return {
     /**
      * @author Vinicius Trindade
@@ -118,15 +136,45 @@ export function createResellers(storage, onError) {
      */
     renewInvite(reseller, members) {
       const token = storage.newId();
-      const writes = [
+      send([
         inviteWrite(reseller.id, token),
-        { type: 'update', collection: 'resellers', id: reseller.id, data: { inviteToken: token, updatedAt: Date.now() } }
-      ];
-      if (reseller.inviteToken) writes.push({ type: 'delete', collection: 'invites', id: reseller.inviteToken });
-      for (const member of members.filter((item) => item.resellerId === reseller.id)) {
-        writes.push({ type: 'delete', collection: 'members', id: member.id });
-      }
-      send(writes);
+        { type: 'update', collection: 'resellers', id: reseller.id, data: { inviteToken: token, updatedAt: Date.now() } },
+        ...accessRemovalWrites(reseller, members)
+      ]);
+    },
+
+    /**
+     * @author Vinicius Trindade
+     * @date Dec 7, 2026
+     *
+     * @brief Closes a reseller with an empty box: her access ends and she leaves the main list.
+     * Her sales and settlements stay.
+     *
+     * @param reseller - reseller
+     * @param members - all linked accounts
+     */
+    closeReseller(reseller, members) {
+      const now = Date.now();
+      send([
+        { type: 'update', collection: 'resellers', id: reseller.id, data: { closedAt: now, inviteToken: null, updatedAt: now } },
+        ...accessRemovalWrites(reseller, members)
+      ]);
+    },
+
+    /**
+     * @author Vinicius Trindade
+     * @date Dec 7, 2026
+     *
+     * @brief Brings a closed reseller back, with a new invite link.
+     *
+     * @param reseller - closed reseller
+     */
+    reopenReseller(reseller) {
+      const token = storage.newId();
+      send([
+        inviteWrite(reseller.id, token),
+        { type: 'update', collection: 'resellers', id: reseller.id, data: { closedAt: null, inviteToken: token, updatedAt: Date.now() } }
+      ]);
     },
 
     /**

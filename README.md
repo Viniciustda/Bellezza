@@ -68,9 +68,9 @@ Bellezza/
 | `storage-local.js` | Test storage kept in the browser, which can also open the reseller app |
 | `inventory.js` | Suppliers, purchases, edits, removals and sales |
 | `piece-history.js` | Entries of the history kept in each piece |
-| `resellers.js` | Owner operations on resellers: registration, invite link, box pieces and settlement |
+| `resellers.js` | Owner operations on resellers: registration, invite link, closing and reopening, box pieces and settlement |
 | `settlement.js` | States of each piece in a settlement, its totals and its writes |
-| `box-math.js` | Money of a box: sold, commission, sent and missing |
+| `box-math.js` | Money of a box: sold, commission, sent and missing, and whether the reseller can be closed |
 | `reseller-sales.js` | Reseller operations: mark sales and report money sent |
 | `live-data.js` | Hook with the owner data: pieces, suppliers, today's sales, resellers and boxes |
 | `reseller-data.js` | Hook with the box of the signed in reseller |
@@ -133,9 +133,9 @@ Bellezza/
 | `purchase.jsx` | New purchase and its pieces |
 | `sale.jsx` | Sale of one or more pieces |
 | `labels.jsx` | Stickers of a purchase or of chosen pieces, ready to print |
-| `resellers.jsx` | List of resellers with their boxes and what is left to receive |
+| `resellers.jsx` | Active resellers with their boxes and what is left to receive, and the closed ones on request |
 | `reseller-edit.jsx` | New reseller or change of her data |
-| `reseller-view.jsx` | One reseller: money, actions, app access and box pieces |
+| `reseller-view.jsx` | One reseller: money, actions, app access, box pieces, and closing or reopening |
 | `box-add.jsx` | Put stock pieces in a box |
 | `settlement.jsx` | Settlement: check the returned pieces and receive |
 | `reports.jsx` | Sales and profit of a month, where the pieces are and what is left to receive |
@@ -165,7 +165,7 @@ Firestore collections:
 | suppliers | generated | supplier name |
 | purchases | generated | supplier, codes and total cost |
 | sales | generated | items with code, name, price and cost, total, payment, customer. A settlement also keeps the reseller, commission, money sent before, money received and the returned and lost codes |
-| resellers | generated | name, city, WhatsApp and current invite token |
+| resellers | generated | name, city, WhatsApp, current invite token and the closing date of a closed reseller |
 | boxes | reseller id | money the reseller says she sent since the last settlement, and the commission rate |
 | boxItems | piece code | what the reseller sees of a piece (no cost or supplier) and her sale mark |
 | invites | token | reseller of the invite and the account that used it |
