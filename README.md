@@ -76,6 +76,7 @@ Bellezza/
 | `reseller-data.js` | Hook with the box of the signed in reseller |
 | `reports.js` | Numbers of the reports screen |
 | `legal-texts.js` | Privacy policy (LGPD) and terms of use, in Portuguese |
+| `piece-order.js` | Orders the pieces list by purchase date, or by type and material |
 | `search.js` | Finds pieces by code or by words |
 | `use-photo.js` | Hook that loads the large photo of a piece |
 
@@ -109,7 +110,7 @@ Bellezza/
 | `piece-row.jsx` | Line of a piece in a list, with optional actions |
 | `piece-thumb.jsx` | Photo of a piece, or the icon of its type |
 | `qr-image.jsx` | QR code drawn as SVG |
-| `reason-sheet.jsx` | Panel that asks why pieces leave the stock |
+| `reason-sheet.jsx` | Panel that asks why pieces leave the stock and asks to confirm |
 | `reseller-nav.jsx` | Reseller bottom bar with her two tabs |
 | `reseller-sale-sheet.jsx` | Panel where the reseller reviews and confirms a sale |
 | `scanner-overlay.jsx` | Camera that reads the QR sticker, with a field to type the code |
@@ -122,7 +123,7 @@ Bellezza/
 |---|---|
 | `access-screen.jsx` | Sign in, first access, invite, no access and no internet |
 | `home.jsx` | Main actions and today's sales |
-| `pieces.jsx` | Search, filters and removal of several pieces |
+| `pieces.jsx` | Search, filters, order, and labels or removal of several pieces |
 | `piece-view.jsx` | One piece: data, actions and history |
 | `piece-edit.jsx` | Edit every field of a piece |
 | `purchase.jsx` | New purchase and its pieces |

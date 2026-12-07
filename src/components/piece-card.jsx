@@ -21,18 +21,16 @@ import { PieceThumb } from './piece-thumb.jsx';
  * @param onClick - called when the card is pressed
  * @param selecting - true while the user picks pieces
  * @param selected - true when this piece is picked
- * @param disabled - true when this piece cannot be picked
  * @return card element
  */
-export function PieceCard({ piece, onClick, selecting, selected, disabled }) {
+export function PieceCard({ piece, onClick, selecting, selected }) {
   const size = sizeText(piece);
   let className = 'card piece-card';
   if (selected) className += ' selected';
-  if (selecting && disabled) className += ' faded';
   return (
-    <button class={className} onClick={onClick} aria-pressed={selecting ? selected : undefined} disabled={selecting && disabled}>
+    <button class={className} onClick={onClick} aria-pressed={selecting ? selected : undefined}>
       <PieceThumb piece={piece} size="wide" height={104}>
-        {selecting && !disabled && (
+        {selecting && (
           <span class={selected ? 'check on' : 'check'}>{selected && <Icon name="check" size={16} />}</span>
         )}
       </PieceThumb>

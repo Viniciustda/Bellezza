@@ -111,7 +111,6 @@ button.card { text-align: left; font: inherit; color: inherit; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .piece-card { padding: 10px; display: flex; flex-direction: column; gap: 7px; }
 .piece-card.selected { border: 2px solid var(--ink); padding: 9px; }
-.piece-card.faded { opacity: 0.45; }
 .piece-name { font-size: 15px; font-weight: 500; line-height: 1.25; }
 .piece-price { font-size: 18px; font-weight: 700; }
 .check { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border-radius: 14px; border: 2px solid var(--ink); background: #FFFFFF; color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
@@ -316,3 +315,15 @@ h2.spaced { margin-top: 8px; }
 .link-button.small { font-size: 14px; min-height: 32px; }
 .chips.suggestions { gap: 10px; padding-bottom: 2px; }
 .total-label { font-size: 17px; font-weight: 600; }
+.button.danger { background: var(--danger); color: #FFFFFF; }
+.confirm-text { font-size: 16px; line-height: 1.45; }
+
+/* Pieces screen: selection actions and groups by type */
+.selection-actions { display: flex; gap: 8px; }
+.selection-action.light { background: transparent; color: #FFFFFF; border: 1px solid #6B6B6B; }
+.selection-action:disabled { opacity: 0.4; }
+.list-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.type-group { display: flex; flex-direction: column; gap: 10px; }
+.type-title { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.type-title .label { font-size: 14px; }
+.material-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #333333; }
