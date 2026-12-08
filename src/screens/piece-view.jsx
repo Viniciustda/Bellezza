@@ -3,15 +3,14 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Screen of one piece: photo, data, where it is, actions and history.
+ * @brief Screen of one piece: photos, data, where it is, actions and history.
  */
 
 import { useState } from 'preact/hooks';
 import { useApp } from '../app-context.js';
 import { Icon } from '../components/icon.jsx';
-import { PieceThumb } from '../components/piece-thumb.jsx';
+import { PhotoGallery } from '../components/photo-gallery.jsx';
 import { ReasonSheet } from '../components/reason-sheet.jsx';
-import { usePhoto } from '../data/use-photo.js';
 import { MATERIALS, PIECE_STATUS, STATUS_LABELS, sizeText } from '../data/catalog.js';
 import { navigate } from '../services/router.js';
 import { firstName, formatDate, formatMoney } from '../services/format.js';
@@ -28,7 +27,6 @@ import { firstName, formatDate, formatMoney } from '../services/format.js';
 export function PieceView({ code }) {
   const { data, inventory, storage, showMessage, getPiece } = useApp();
   const piece = data.piecesByCode.get(code);
-  const image = usePhoto(storage, piece ? piece.photoId : null);
   const [askReason, setAskReason] = useState(false);
   const [confirmReturn, setConfirmReturn] = useState(false);
 
@@ -79,7 +77,7 @@ export function PieceView({ code }) {
     <main class="screen">
       <div class="split media-first">
         <div class="split-media">
-          <PieceThumb piece={piece} image={image} size="wide" height={220} />
+          <PhotoGallery key={piece.photoId} storage={storage} piece={piece} height={220} />
         </div>
         <div class="split-main">
           <div>

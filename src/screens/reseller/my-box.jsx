@@ -17,7 +17,9 @@ import { ScannerOverlay } from '../../components/scanner-overlay.jsx';
 import { commissionOf, summarizeBox } from '../../data/box-math.js';
 import { PIECE_TYPES, sizeText } from '../../data/catalog.js';
 import { searchPieces } from '../../data/search.js';
-import { formatMoney, piecesText } from '../../services/format.js';
+import { CatalogShareSheet } from '../../components/catalog-share-sheet.jsx';
+import { firstName, formatMoney, piecesText } from '../../services/format.js';
+import { navigate } from '../../services/router.js';
 
 // Convention: photo side in the box list, large enough to recognize the piece.
 const THUMB_SIDE = 64;
@@ -28,19 +30,22 @@ const THUMB_SIDE = 64;
  *
  * @brief Draws the box screen.
  *
+ * @param initialCodes - codes that start in the sale, such as the list a customer sent
  * @return screen element
  */
-export function MyBox() {
-  const { boxData, sales, showMessage } = useApp();
+export function MyBox({ initialCodes }) {
+  const { boxData, sales, profile, catalog, showMessage } = useApp();
   const [search, setSearch] = useState('');
   const [type, setType] = useState('all');
-  const [codes, setCodes] = useState([]);
+  const [codes, setCodes] = useState(initialCodes);
+  const [sharing, setSharing] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const summary = summarizeBox(boxData.items, boxData.box);
   const availableByCode = new Map(summary.available.map((item) => [item.code, item]));
   const cart = codes.map((code) => availableByCode.get(code)).filter(Boolean);
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
+  const unavailable = boxData.loaded ? initialCodes.filter((code) => !availableByCode.has(code)) : [];
 
   const typeOptions = useMemo(() => [
     { value: 'all', label: 'Todas' },
@@ -82,6 +87,20 @@ export function MyBox() {
 
   /**
    * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Saves the WhatsApp in the profile when it changed and opens the catalog.
+   *
+   * @param phone - WhatsApp typed in the share panel
+   * @return catalog link
+   */
+  function publishCatalog(phone) {
+    if (phone !== profile.phone) profile.save({ name: profile.name, city: profile.city, phone });
+    return catalog.publish(firstName(profile.name), phone);
+  }
+
+  /**
+   * @author Vinicius Trindade
    * @date Dec 6, 2026
    *
    * @brief Marks the pieces of the sale as sold and offers to undo.
@@ -94,6 +113,7 @@ export function MyBox() {
     const commission = commissionOf(total, boxData.box ? boxData.box.commissionRate : undefined);
     setCodes([]);
     setReviewing(false);
+    if (initialCodes.length > 0) navigate('/', true);
     showMessage((marked.length === 1 ? 'Venda anotada' : piecesText(marked.length) + ' vendidas') + '. Sua comissão: ' + formatMoney(commission) + '.',
       () => sales.unmarkSold(marked));
   }
@@ -102,10 +122,14 @@ export function MyBox() {
 
   return (
     <main class="screen">
-      <div>
-        <h1>Minha caixinha</h1>
-        <div class="muted subtitle">{piecesText(summary.available.length) + ' · ' + formatMoney(summary.availableValue) + ' em peças'}</div>
+      <div class="title-row">
+        <div>
+          <h1>Minha caixinha</h1>
+          <div class="muted subtitle">{piecesText(summary.available.length) + ' · ' + formatMoney(summary.availableValue) + ' em peças'}</div>
+        </div>
+        <button class="chip catalog-chip" onClick={() => setSharing(true)} disabled={!catalog.loaded || !profile.loaded}><Icon name="whatsapp" size={18} />Catálogo</button>
       </div>
+      {unavailable.length > 0 && <div class="note">{'Não estão mais na sua caixinha: ' + unavailable.join(', ') + '.'}</div>}
       <div class="desktop-only">
         <CodeEntry onCode={addCode} placeholder="Código da peça vendida (ex.: 104)" />
       </div>
@@ -145,6 +169,10 @@ export function MyBox() {
       )}
       {reviewing && cart.length > 0 && (
         <ResellerSaleSheet items={cart} box={boxData.box} onRemove={toggle} onConfirm={confirm} onCancel={() => setReviewing(false)} />
+      )}
+      {sharing && (
+        <CatalogShareSheet count={summary.available.length} phone={profile.phone} onPublish={publishCatalog}
+          onCopied={showMessage} onClose={() => setSharing(false)} />
       )}
       {scanning && (
         <ScannerOverlay title="Escanear peças vendidas" onCode={addCode} continuous

@@ -12,6 +12,8 @@ import { Header } from './components/header.jsx';
 import { ResellerNav } from './components/reseller-nav.jsx';
 import { Toast } from './components/toast.jsx';
 import { useResellerData } from './data/reseller-data.js';
+import { summarizeBox } from './data/box-math.js';
+import { codesOfSaleRoute, useCatalogSync } from './data/public-catalog.js';
 import { createResellerSales } from './data/reseller-sales.js';
 import { useProfile } from './data/profile.js';
 import { MyBalance } from './screens/reseller/my-balance.jsx';
@@ -39,8 +41,11 @@ export function ResellerApp({ storage, user, resellerId, route }) {
   const boxData = useResellerData(storage, resellerId, showLoadError);
   const sales = useMemo(() => createResellerSales(storage, resellerId, showSaveError), [storage, resellerId]);
   const profile = useProfile(storage, user, resellerId, showLoadError, showSaveError);
+  const available = useMemo(() => summarizeBox(boxData.items, boxData.box).available, [boxData.items, boxData.box]);
+  const catalog = useCatalogSync(storage, resellerId, available, boxData.loaded, showSaveError);
   const tab = TABS[route.parts[0]] || 'box';
-  const context = { storage, user, resellerId, boxData, sales, profile, showMessage };
+  const saleCodes = codesOfSaleRoute(route);
+  const context = { storage, user, resellerId, boxData, sales, profile, catalog, showMessage };
 
   /**
    * @author Vinicius Trindade
@@ -69,7 +74,7 @@ export function ResellerApp({ storage, user, resellerId, route }) {
         <div class="content">
           {tab === 'balance' && <MyBalance />}
           {tab === 'profile' && <Profile />}
-          {tab === 'box' && <MyBox />}
+          {tab === 'box' && <MyBox key={saleCodes.join(',')} initialCodes={saleCodes} />}
         </div>
         <ResellerNav current={tab} />
         <Toast message={message} onClose={closeMessage} />

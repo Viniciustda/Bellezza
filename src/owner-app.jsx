@@ -6,7 +6,7 @@
  * @brief App of the owner: shared context, screen choice, menus and global overlays.
  */
 
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AppContext } from './app-context.js';
 import { Header } from './components/header.jsx';
 import { Icon } from './components/icon.jsx';
@@ -16,9 +16,11 @@ import { ProfileButton } from './components/profile-button.jsx';
 import { ScannerOverlay } from './components/scanner-overlay.jsx';
 import { SideMenu } from './components/side-menu.jsx';
 import { Toast } from './components/toast.jsx';
+import { PIECE_STATUS } from './data/catalog.js';
 import { createInventory } from './data/inventory.js';
 import { useLiveData } from './data/live-data.js';
 import { useProfile } from './data/profile.js';
+import { OWNER_CATALOG_KEY, codesOfSaleRoute, useCatalogSync, useResellerCatalogsSync } from './data/public-catalog.js';
 import { createResellers } from './data/resellers.js';
 import { BoxAdd } from './screens/box-add.jsx';
 import { Home } from './screens/home.jsx';
@@ -74,7 +76,10 @@ function pickScreen(route, first, second, third) {
   if (first === 'pecas') return { screen: <Pieces />, section: 'pieces', canGoBack: false };
   if (first === 'peca' && second && third === 'editar') return { screen: <PieceEdit key={second} code={second} />, section: null, canGoBack: true };
   if (first === 'peca' && second) return { screen: <PieceView key={second} code={second} />, section: 'pieces', canGoBack: true };
-  if (first === 'vender') return { screen: <Sale initialCode={route.params.get('peca')} />, section: null, canGoBack: true };
+  if (first === 'vender') {
+    const codes = [route.params.get('peca'), ...codesOfSaleRoute(route)].filter(Boolean);
+    return { screen: <Sale key={codes.join(',')} initialCodes={codes} />, section: null, canGoBack: true };
+  }
   if (first === 'compra') return { screen: <Purchase />, section: null, canGoBack: true };
   if (first === 'etiquetas') {
     const codes = (route.params.get('pecas') || '').split(',').filter(Boolean);
@@ -192,9 +197,17 @@ export function OwnerApp({ storage, user, route }) {
 
   const inventory = useMemo(() => createInventory(storage, showSaveError), [storage]);
   const resellers = useMemo(() => createResellers(storage, showSaveError), [storage]);
+  const stockPieces = useMemo(() => data.pieces.filter((piece) => piece.status === PIECE_STATUS.STOCK), [data.pieces]);
+  const catalog = useCatalogSync(storage, OWNER_CATALOG_KEY, stockPieces, data.loaded, showSaveError);
+  useResellerCatalogsSync(storage, data.itemsByReseller, data.loaded, showSaveError);
+
+  useEffect(() => {
+    if (data.loaded) resellers.fillPhotoIds(data.itemsByReseller, data.piecesByCode);
+  }, [data.loaded, data.itemsByReseller, data.piecesByCode]);
+
   const { screen, section, menu, canGoBack } = chooseScreen(route);
   const testMode = storage.mode === 'local';
-  const context = { data, inventory, resellers, storage, user, profile, showMessage, getPiece };
+  const context = { data, inventory, resellers, storage, user, profile, catalog, stockPieces, showMessage, getPiece };
 
   return (
     <AppContext.Provider value={context}>

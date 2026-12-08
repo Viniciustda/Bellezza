@@ -13,5 +13,5 @@ export const LEGAL = {
   contactEmail: 'v.trindade.d.a@gmail.com',
   author: 'Vinicius Trindade',
   copyrightYear: 2026,
-  updatedAt: '6 de dezembro de 2026'
+  updatedAt: '7 de dezembro de 2026'
 };

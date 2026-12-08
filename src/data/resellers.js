@@ -11,10 +11,11 @@
 import { COMMISSION_RATE, PIECE_STATUS } from './catalog.js';
 import { withHistory } from './piece-history.js';
 import { settlementWrites } from './settlement.js';
+import { closeCatalog } from './public-catalog.js';
 import { firstName } from '../services/format.js';
 
 // Piece fields copied to the box item, which is all the reseller sees of a piece. Never add cost or supplier.
-export const BOX_ITEM_FIELDS = ['name', 'type', 'material', 'size', 'price', 'thumb'];
+export const BOX_ITEM_FIELDS = ['name', 'type', 'material', 'size', 'price', 'thumb', 'photoId', 'extraPhotoIds'];
 
 /**
  * @author Vinicius Trindade
@@ -147,7 +148,7 @@ export function createResellers(storage, onError) {
      * @author Vinicius Trindade
      * @date Dec 7, 2026
      *
-     * @brief Closes a reseller with an empty box: her access ends and she leaves the main list.
+     * @brief Closes a reseller with an empty box: her access and her catalog end and she leaves the main list.
      * Her sales and settlements stay.
      *
      * @param reseller - reseller
@@ -159,6 +160,7 @@ export function createResellers(storage, onError) {
         { type: 'update', collection: 'resellers', id: reseller.id, data: { closedAt: now, inviteToken: null, updatedAt: now } },
         ...accessRemovalWrites(reseller, members)
       ]);
+      closeCatalog(storage, reseller.id).catch(onError);
     },
 
     /**
@@ -249,6 +251,27 @@ export function createResellers(storage, onError) {
      */
     settle(reseller, summary, piecesByCode, keepReturned) {
       send(settlementWrites(reseller, summary, piecesByCode, keepReturned, storage.newId()));
+    },
+
+    /**
+     * @author Vinicius Trindade
+     * @date Dec 7, 2026
+     *
+     * @brief Copies the photo ids of each piece to the box items saved without them, so the reseller
+     * catalog shows the large photos.
+     *
+     * @param itemsByReseller - box items by reseller id
+     * @param piecesByCode - pieces by code
+     */
+    fillPhotoIds(itemsByReseller, piecesByCode) {
+      const writes = [];
+      itemsByReseller.forEach((items) => items.forEach((item) => {
+        const piece = piecesByCode.get(item.code);
+        if (piece && (item.photoId === undefined || item.extraPhotoIds === undefined)) {
+          writes.push({ type: 'update', collection: 'boxItems', id: item.code, data: { photoId: piece.photoId ?? null, extraPhotoIds: piece.extraPhotoIds ?? [] } });
+        }
+      }));
+      if (writes.length > 0) send(writes);
     }
   };
 }

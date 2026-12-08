@@ -3,7 +3,8 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Shrinks a photo taken with the camera into a small preview and a larger image.
+ * @brief Shrinks a photo taken with the camera into a small preview and a larger image, and makes the
+ * preview of a photo already saved.
  *
  * Both images are JPEG texts small enough to be saved inside the database documents.
  */
@@ -42,6 +43,24 @@ function loadImage(file) {
 
 /**
  * @author Vinicius Trindade
+ * @date Dec 8, 2026
+ *
+ * @brief Loads an image from a data URL into an image element.
+ *
+ * @param url - image as a data URL
+ * @return promise with the loaded image
+ */
+function loadUrl(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Não deu para abrir essa foto.'));
+    image.src = url;
+  });
+}
+
+/**
+ * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
  * @brief Draws the image so its larger side fits the given size and exports it as JPEG.
@@ -72,4 +91,17 @@ function resize(image, maxSide, quality) {
 export async function preparePhoto(file) {
   const image = await loadImage(file);
   return { thumb: resize(image, THUMB_SIZE, THUMB_QUALITY), full: resize(image, FULL_SIZE, FULL_QUALITY) };
+}
+
+/**
+ * @author Vinicius Trindade
+ * @date Dec 8, 2026
+ *
+ * @brief Makes the small preview of a photo already saved, used when it becomes the cover.
+ *
+ * @param url - large image as a data URL
+ * @return promise with the thumb as a data URL
+ */
+export async function thumbOf(url) {
+  return resize(await loadUrl(url), THUMB_SIZE, THUMB_QUALITY);
 }

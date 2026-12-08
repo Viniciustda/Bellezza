@@ -4,6 +4,7 @@
 //
 // @brief Access rules of the database: the owner reads and writes everything, and each reseller
 // reads only her own box and changes only the sale marks, the money she sent and her own contact data.
+// Anyone with a catalog link reads that catalog and the large photos of its pieces.
 
 rules_version = '2';
 
@@ -87,7 +88,12 @@ service cloud.firestore {
     match /{collectionName}/{documentId} {
       allow read, write: if isOwner()
         && collectionName in ['pieces', 'photos', 'suppliers', 'purchases', 'sales', 'resellers',
-                              'boxes', 'boxItems', 'invites', 'members', 'profiles'];
+                              'boxes', 'boxItems', 'invites', 'members', 'profiles', 'catalogKeys', 'catalogs'];
+    }
+
+    // Large photo of a piece. Its id is random and only appears in the pieces of a catalog.
+    match /photos/{photoId} {
+      allow get: if true;
     }
 
     // Name that each account chooses for itself, up to NAME_MAX_LENGTH of src/data/catalog.js.
@@ -148,6 +154,71 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['resellerId', 'inviteToken', 'name', 'email', 'joinedAt'])
         && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteToken)).data.usedBy == request.auth.uid
         && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteToken)).data.resellerId == request.resource.data.resellerId;
+    }
+
+    // @author Vinicius Trindade
+    // @date Dec 7, 2026
+    // @brief Checks the seller data of a catalog. The limits 80 and 30 are NAME_MAX_LENGTH and
+    // PHONE_MAX_LENGTH of src/data/catalog.js.
+    // @return true for valid catalog data
+    function validCatalog() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['seller', 'phone', 'resellerId', 'closed', 'updatedAt'])
+        && shortText(data.seller, 80)
+        && shortText(data.phone, 30)
+        && data.closed is bool
+        && data.updatedAt is int;
+    }
+
+    // @author Vinicius Trindade
+    // @date Dec 7, 2026
+    // @brief Checks whether a catalog piece copies, field by field, an unsold piece of the reseller box.
+    // The field list is CATALOG_ITEM_FIELDS of src/data/public-catalog.js.
+    // @param code - code of the piece
+    // @param resellerId - reseller of the catalog
+    // @return true when the piece is the same as the box item
+    function copiesBoxItem(code, resellerId) {
+      let item = request.resource.data;
+      let box = get(/databases/$(database)/documents/boxItems/$(code)).data;
+      return item.keys().hasOnly(['code', 'name', 'type', 'material', 'size', 'price', 'thumb', 'photoId', 'extraPhotoIds'])
+        && box.resellerId == resellerId
+        && box.soldAt == null
+        && item.code == code
+        && item.get('name', null) == box.get('name', null)
+        && item.get('type', null) == box.get('type', null)
+        && item.get('material', null) == box.get('material', null)
+        && item.get('size', null) == box.get('size', null)
+        && item.get('price', null) == box.get('price', null)
+        && item.get('thumb', null) == box.get('thumb', null)
+        && item.get('photoId', null) == box.get('photoId', null)
+        && item.get('extraPhotoIds', null) == box.get('extraPhotoIds', null);
+    }
+
+    // Token of the catalog of each seller: "owner" for the owner, the reseller id for a reseller.
+    // The limit 40 leaves room over the 20 characters of a generated id.
+    match /catalogKeys/{key} {
+      allow get, delete: if isReseller(key);
+      allow create, update: if isReseller(key)
+        && request.resource.data.keys().hasOnly(['token'])
+        && shortText(request.resource.data.token, 40);
+    }
+
+    // Catalog shared through a link. Anyone with the token reads it, and nobody lists the catalogs.
+    match /catalogs/{token} {
+      allow get: if true;
+      allow create: if isReseller(request.resource.data.resellerId) && validCatalog();
+      allow update: if isReseller(resource.data.resellerId)
+        && request.resource.data.resellerId == resource.data.resellerId
+        && validCatalog();
+    }
+
+    // Pieces of a catalog, with only the fields a customer sees.
+    match /catalogs/{token}/items/{code} {
+      allow read: if true;
+      allow write: if isOwner();
+      allow delete: if isReseller(get(/databases/$(database)/documents/catalogs/$(token)).data.resellerId);
+      allow create, update: if isReseller(get(/databases/$(database)/documents/catalogs/$(token)).data.resellerId)
+        && copiesBoxItem(code, get(/databases/$(database)/documents/catalogs/$(token)).data.resellerId);
     }
   }
 }

@@ -9,6 +9,10 @@ sees only her own box in her app and marks the pieces she sells. In the settleme
 the pieces that came back, and the app works out the sales, the 10% commission and what is left to
 receive.
 
+The owner and each reseller can share a catalog link. A customer opens it without an account, sees
+the available pieces with photos and price, picks the ones she wants and sends the list on WhatsApp.
+The message carries a link that opens the sale screen of the seller with those pieces.
+
 The app is a Progressive Web App. It installs on the phone from the browser, works offline and
 syncs through Firebase when the internet comes back.
 
@@ -49,7 +53,7 @@ Bellezza/
 | File | What it does |
 |---|---|
 | `main.jsx` | Entry point: fonts, styles, service worker and app start |
-| `app.jsx` | Opens the storage, checks the access and chooses the owner app, the reseller app or a legal page |
+| `app.jsx` | Opens the storage, checks the access and chooses the owner app, the reseller app, the public catalog or a legal page |
 | `owner-app.jsx` | Owner app: shared context, screen choice, menus and overlays |
 | `reseller-app.jsx` | Reseller app: her box and her balance |
 | `app-context.js` | Context shared by the screens |
@@ -79,14 +83,15 @@ Bellezza/
 | `legal-texts.js` | Privacy policy (LGPD), terms of use and copyright notice, in Portuguese |
 | `piece-order.js` | Orders the pieces list by purchase date, or by type and material |
 | `search.js` | Finds pieces by code or by words |
-| `use-photo.js` | Hook that loads the large photo of a piece |
+| `use-photo.js` | Photo ids of a piece and the hook that loads its large photos |
+| `public-catalog.js` | Catalog links, the hook that keeps the published pieces equal to the available ones, and closing a catalog |
 
 ### `src/services/`
 
 | File | What it does |
 |---|---|
 | `format.js` | Money, dates, months, names and piece counts in Brazilian format |
-| `photo.js` | Shrinks camera photos into a thumb and a larger image |
+| `photo.js` | Shrinks camera photos into a thumb and a larger image, and makes the thumb of a saved photo |
 | `qr.js` | QR code of a piece code as an SVG path |
 | `router.js` | Navigation through the address hash |
 | `share.js` | WhatsApp links, invite links and copy to the clipboard |
@@ -97,6 +102,7 @@ Bellezza/
 | File | What it does |
 |---|---|
 | `box-money.jsx` | Card with the money of a box |
+| `catalog-share-sheet.jsx` | Panel that asks for the WhatsApp and sends or copies the catalog link |
 | `chip-group.jsx` | Row of round buttons to pick one option |
 | `code-entry.jsx` | Field to type a piece code, with an OK button |
 | `delete-account-sheet.jsx` | Panel that explains what deleting the account erases and asks to confirm |
@@ -108,6 +114,8 @@ Bellezza/
 | `notice-bell.jsx` | Bell with the sales marked by the resellers |
 | `personal-data-form.jsx` | Form of the profile with the name and, for a reseller, the city and WhatsApp |
 | `photo-picker.jsx` | Button that takes or picks a photo and shows it |
+| `photos-field.jsx` | Up to four photos of a piece in a form, the cover first |
+| `photo-gallery.jsx` | Large photo of a piece with the small photos to switch between them |
 | `piece-card.jsx` | Card of a piece in the pieces grid |
 | `piece-label.jsx` | Sticker with logo, QR code, price, code and size |
 | `piece-row.jsx` | Line of a piece in a list, with optional actions |
@@ -126,12 +134,13 @@ Bellezza/
 | File | What it does |
 |---|---|
 | `access-screen.jsx` | Sign in, first access, invite, no access and no internet |
+| `catalog-page.jsx` | Public catalog, open without sign in, where the customer picks pieces and sends the list |
 | `home.jsx` | Main actions and today's sales |
-| `pieces.jsx` | Search, filters, order, and labels or removal of several pieces |
-| `piece-view.jsx` | One piece: data, actions and history |
+| `pieces.jsx` | Search, filters, order, labels or removal of several pieces, and the catalog button |
+| `piece-view.jsx` | One piece: photos, data, actions and history |
 | `piece-edit.jsx` | Edit every field of a piece |
 | `purchase.jsx` | New purchase and its pieces |
-| `sale.jsx` | Sale of one or more pieces |
+| `sale.jsx` | Sale of one or more pieces, which may start with the list a customer sent |
 | `labels.jsx` | Stickers of a purchase or of chosen pieces, ready to print |
 | `resellers.jsx` | Active resellers with their boxes and what is left to receive, and the closed ones on request |
 | `reseller-edit.jsx` | New reseller or change of her data |
@@ -141,7 +150,7 @@ Bellezza/
 | `reports.jsx` | Sales and profit of a month, where the pieces are and what is left to receive |
 | `legal-page.jsx` | Privacy policy or terms of use, open without sign in |
 | `profile.jsx` | Profile of the owner or of a reseller: personal data, legal pages, sign out and account deletion |
-| `reseller/my-box.jsx` | Reseller box, where she marks the pieces she sold |
+| `reseller/my-box.jsx` | Reseller box, where she marks the pieces she sold and shares her catalog |
 | `reseller/my-balance.jsx` | Reseller balance and the button to report a Pix |
 
 ### `src/styles/`
@@ -160,17 +169,20 @@ Firestore collections:
 |---|---|---|
 | meta/owner | fixed | uid of the owner account, written once and erased only when the owner deletes her account |
 | meta/counters | fixed | next free piece number |
-| pieces | piece code | name, type, material, size, audience, cost, price, thumb, photoId, supplier, purchase, status (stock, reseller, sold or removed), reseller, removal reason, sale, sold price, channel, commission and history |
-| photos | generated | larger photo of one or more pieces |
+| pieces | piece code | name, type, material, size, audience, cost, price, thumb, photoId (cover), extraPhotoIds (up to three more), supplier, purchase, status (stock, reseller, sold or removed), reseller, removal reason, sale, sold price, channel, commission and history |
+| photos | generated | larger photo of one or more pieces, readable by id without sign in |
 | suppliers | generated | supplier name |
 | purchases | generated | supplier, codes and total cost |
 | sales | generated | items with code, name, price and cost, total, payment, customer. A settlement also keeps the reseller, commission, money sent before, money received and the returned and lost codes |
 | resellers | generated | name, city, WhatsApp, current invite token and the closing date of a closed reseller |
 | boxes | reseller id | money the reseller says she sent since the last settlement, and the commission rate |
-| boxItems | piece code | what the reseller sees of a piece (no cost or supplier) and her sale mark |
+| boxItems | piece code | what the reseller sees of a piece (no cost or supplier), its photo ids and her sale mark |
 | invites | token | reseller of the invite and the account that used it |
 | members | account uid | reseller linked to a Google account |
 | profiles | account uid | name the owner chose for herself |
+| catalogKeys | "owner" or reseller id | token of the catalog of that seller |
+| catalogs | token | seller first name, WhatsApp, reseller id (null for the owner) and whether it is closed |
+| catalogs/{token}/items | piece code | code, name, type, material, size, price, thumb and photo ids of an available piece |
 
 Access rules:
 
@@ -178,8 +190,11 @@ Access rules:
 |---|---|
 | Owner | Read and write every collection |
 | Reseller | Read her box and its items, mark and unmark sales, update the money she sent, correct her own name, city and WhatsApp, and remove her own link to the box |
+| Reseller | Keep her own catalog, whose pieces must copy her unsold box items field by field |
 | Any signed in account | Read meta/owner, open an unused invite and link itself to its reseller once, and keep its own profile |
+| Anyone | Read a catalog and its pieces by token, and a photo by id. Catalogs cannot be listed |
 
+Each piece has up to four photos, the cover first, each one in its own photos document.
 Photos are JPEG data URLs saved inside the documents (thumb about 5 KB, photo about 60 KB),
 so the project needs no Cloud Storage and stays on the free Spark plan.
 

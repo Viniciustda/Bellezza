@@ -63,7 +63,8 @@ export function createInventory(storage, onError) {
      * @brief Registers a purchase and creates one piece, with a new code, for each unit bought.
      *
      * @param supplier - supplier with id and name
-     * @param items - list of items with type, material, size, cost, price, quantity and photo
+     * @param items - list of items with type, material, size, cost, price, quantity and photos (prepared
+     * photos with thumb and full, the cover first)
      * @return promise with the purchase id and the new codes
      */
     async registerPurchase(supplier, items) {
@@ -76,11 +77,11 @@ export function createInventory(storage, onError) {
       let next = 0;
       let totalCost = 0;
       for (const item of items) {
-        let photoId = null;
-        if (item.photo) {
-          photoId = storage.newId();
-          writes.push({ type: 'set', collection: 'photos', id: photoId, data: { image: item.photo.full, createdAt: now } });
-        }
+        const photoIds = item.photos.map((photo) => {
+          const id = storage.newId();
+          writes.push({ type: 'set', collection: 'photos', id, data: { image: photo.full, createdAt: now } });
+          return id;
+        });
         for (let unit = 0; unit < item.quantity; unit++) {
           const number = numbers[next++];
           const code = formatCode(number);
@@ -92,7 +93,8 @@ export function createInventory(storage, onError) {
               name: defaultPieceName(item.type, item.material),
               type: item.type, material: item.material, size: item.size, audience: 'Feminino',
               cost: item.cost, price: item.price,
-              thumb: item.photo ? item.photo.thumb : null, photoId,
+              thumb: item.photos.length > 0 ? item.photos[0].thumb : null,
+              photoId: photoIds[0] || null, extraPhotoIds: photoIds.slice(1),
               supplierId: supplier.id, supplierName: supplier.name, purchaseId,
               status: PIECE_STATUS.STOCK, removedReason: null, saleId: null, resellerId: null,
               createdAt: now, updatedAt: now,
@@ -118,15 +120,22 @@ export function createInventory(storage, onError) {
      *
      * @param piece - piece before the changes
      * @param changes - fields that changed: name, price, cost, type, material, size, audience
-     * @param photo - new photo with thumb and full, or null to keep the current one
+     * @param photos - null to keep the photos, or the new list with the cover first and its thumb:
+     * object with thumb and entries, each entry with the id of a saved photo or a new photo (full)
      */
-    updatePiece(piece, changes, photo) {
+    updatePiece(piece, changes, photos) {
       const writes = [];
       const data = { ...changes, updatedAt: Date.now() };
-      if (photo) {
-        data.photoId = storage.newId();
-        data.thumb = photo.thumb;
-        writes.push({ type: 'set', collection: 'photos', id: data.photoId, data: { image: photo.full, createdAt: Date.now() } });
+      if (photos) {
+        const ids = photos.entries.map((entry) => {
+          if (entry.id) return entry.id;
+          const id = storage.newId();
+          writes.push({ type: 'set', collection: 'photos', id, data: { image: entry.photo.full, createdAt: Date.now() } });
+          return id;
+        });
+        data.photoId = ids[0] || null;
+        data.extraPhotoIds = ids.slice(1);
+        data.thumb = photos.thumb;
       }
       const text = changes.price !== undefined && changes.price !== piece.price
         ? 'Preço mudou de ' + formatMoney(piece.price) + ' para ' + formatMoney(changes.price)

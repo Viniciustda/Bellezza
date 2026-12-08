@@ -84,6 +84,10 @@
 
   /* Floating bars and panels centered in the content */
   .floating { left: calc(var(--side-width) + (100% - var(--side-width)) / 2); bottom: 24px; max-width: 560px; }
+  /* Public catalog: no side menu, so the top bar stays and the content is centered. */
+  .catalog-page .header { display: flex; }
+  .catalog-page .screen.catalog { width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 48px 120px; }
+  .catalog-page .floating { left: 50%; }
   .overlay { justify-content: center; }
   .sheet { max-width: 480px; border-radius: 22px; padding-bottom: 24px; }
   .sheet-handle { display: none; }

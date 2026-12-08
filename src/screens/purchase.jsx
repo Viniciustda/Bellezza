@@ -11,7 +11,7 @@ import { useApp } from '../app-context.js';
 import { ChipGroup } from '../components/chip-group.jsx';
 import { Icon } from '../components/icon.jsx';
 import { NameSheet } from '../components/name-sheet.jsx';
-import { PhotoPicker } from '../components/photo-picker.jsx';
+import { PhotosField } from '../components/photos-field.jsx';
 import { PieceThumb } from '../components/piece-thumb.jsx';
 import { MATERIALS, PIECE_TYPES, defaultPieceName, sizeInfo, sizeText } from '../data/catalog.js';
 import { navigate } from '../services/router.js';
@@ -23,7 +23,7 @@ const MATERIAL_OPTIONS = Object.entries(MATERIALS).map(([key, material]) => ({ v
 const SUGGESTED_MARKUP = 3;
 // Convention: units of one item, far below the 500 writes of one Firestore batch.
 const MAX_QUANTITY = 99;
-const EMPTY_ITEM = { type: PIECE_TYPES[0], material: 'ouro', size: '', cost: '', price: '', quantity: 1, photo: null };
+const EMPTY_ITEM = { type: PIECE_TYPES[0], material: 'ouro', size: '', cost: '', price: '', quantity: 1, photos: [] };
 
 /**
  * @author Vinicius Trindade
@@ -105,7 +105,7 @@ export function Purchase() {
       return;
     }
     setError('');
-    setItems([...items, { ...item, size: item.size.trim(), cost, price }]);
+    setItems([...items, { ...item, size: item.size.trim(), cost, price, photos: item.photos.map((entry) => entry.photo) }]);
     setItem({ ...EMPTY_ITEM, type: item.type, material: item.material });
   }
 
@@ -146,7 +146,7 @@ export function Purchase() {
           </div>
           <section class="card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <h2>Adicionar peça</h2>
-            <PhotoPicker image={item.photo ? item.photo.full : null} onPhoto={set('photo')} height={130} emptyText="Tirar foto da peça" />
+            <PhotosField entries={item.photos} onChange={(update) => setItem((current) => ({ ...current, photos: update(current.photos) }))} height={130} emptyText="Tirar foto da peça" />
             <div class="field"><span class="label">Tipo</span><ChipGroup options={TYPE_OPTIONS} value={item.type} onChange={set('type')} label="Tipo" /></div>
             <div class="field"><span class="label">Material</span><ChipGroup options={MATERIAL_OPTIONS} value={item.material} onChange={set('material')} label="Material" /></div>
             <label class="field"><span class="label">{size.label}</span><input class="input" value={item.size} onInput={setFromInput('size')} placeholder={size.placeholder} /></label>
@@ -177,7 +177,7 @@ export function Purchase() {
           {items.length === 0 && <p class="muted desktop-only">Nenhuma peça adicionada ainda.</p>}
           {items.map((entry, index) => (
             <div key={index} class="card row">
-              <PieceThumb piece={{ ...entry, thumb: entry.photo ? entry.photo.thumb : null }} size={52} />
+              <PieceThumb piece={{ ...entry, thumb: entry.photos.length > 0 ? entry.photos[0].thumb : null }} size={52} />
               <div class="row-main">
                 <span class="row-title">{defaultPieceName(entry.type, entry.material) + (entry.size ? ' · ' + sizeText(entry) : '')}</span>
                 <span class="row-detail">{entry.quantity + ' × ' + formatMoney(entry.cost) + ' · vende por ' + formatMoney(entry.price)}</span>

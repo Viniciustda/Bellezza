@@ -12,6 +12,7 @@ import { useApp } from '../app-context.js';
 import { ChipGroup } from '../components/chip-group.jsx';
 import { Icon } from '../components/icon.jsx';
 import { PieceCard } from '../components/piece-card.jsx';
+import { CatalogShareSheet } from '../components/catalog-share-sheet.jsx';
 import { ReasonSheet } from '../components/reason-sheet.jsx';
 import { MATERIALS, PIECE_STATUS, PIECE_TYPES } from '../data/catalog.js';
 import { PIECE_ORDER, groupByTypeAndMaterial, sortPieces } from '../data/piece-order.js';
@@ -44,7 +45,7 @@ const PAGE_SIZE = 120;
  * @return screen element
  */
 export function Pieces() {
-  const { data, inventory, showMessage, getPiece } = useApp();
+  const { data, inventory, catalog, stockPieces, showMessage, getPiece } = useApp();
   const [search, setSearch] = useState('');
   const [type, setType] = useState('all');
   const [status, setStatus] = useState(PIECE_STATUS.STOCK);
@@ -52,6 +53,7 @@ export function Pieces() {
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
   const [askReason, setAskReason] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
 
   const visible = useMemo(() => searchPieces(
@@ -151,11 +153,16 @@ export function Pieces() {
 
   return (
     <main class="screen">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+      <div class="title-row">
         <h1>Minhas peças</h1>
-        <button class={selecting ? 'chip selected' : 'chip'} style={{ minHeight: '44px', fontWeight: 600 }} onClick={toggleSelecting}>
-          {selecting ? 'Cancelar' : 'Selecionar'}
-        </button>
+        <div class="title-actions">
+          {!selecting && (
+            <button class="chip catalog-chip" onClick={() => setSharing(true)} disabled={!catalog.loaded}><Icon name="whatsapp" size={18} />Catálogo</button>
+          )}
+          <button class={selecting ? 'chip selected' : 'chip'} style={{ minHeight: '44px', fontWeight: 600 }} onClick={toggleSelecting}>
+            {selecting ? 'Cancelar' : 'Selecionar'}
+          </button>
+        </div>
       </div>
       {selecting && <div class="note">Toque nas peças para imprimir as etiquetas ou para tirar do estoque.</div>}
       <label class="search">
@@ -200,6 +207,11 @@ export function Pieces() {
             <button class="selection-action" onClick={() => setAskReason(true)} disabled={chosenInStock.length === 0}>Tirar do estoque</button>
           </div>
         </div>
+      )}
+      {sharing && (
+        <CatalogShareSheet count={stockPieces.length}
+          phone={catalog.catalog ? catalog.catalog.phone : ''} onPublish={(phone) => catalog.publish('', phone)}
+          onCopied={showMessage} onClose={() => setSharing(false)} />
       )}
       {askReason && <ReasonSheet count={chosenInStock.length} onPick={removeSelected} onCancel={() => setAskReason(false)} />}
     </main>

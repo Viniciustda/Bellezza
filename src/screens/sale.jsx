@@ -29,12 +29,12 @@ const SUGGESTION_COUNT = 30;
  *
  * @brief Draws the sale screen.
  *
- * @param initialCode - code of a piece that starts in the sale, optional
+ * @param initialCodes - codes of the pieces that start in the sale, such as the list a customer sent
  * @return screen element
  */
-export function Sale({ initialCode }) {
+export function Sale({ initialCodes }) {
   const { data, inventory, showMessage } = useApp();
-  const [codes, setCodes] = useState(() => (initialCode ? [initialCode] : []));
+  const [codes, setCodes] = useState(initialCodes);
   const [payment, setPayment] = useState(PAYMENT_METHODS[0]);
   const [customer, setCustomer] = useState('');
   const [search, setSearch] = useState('');
@@ -42,6 +42,10 @@ export function Sale({ initialCode }) {
 
   const cart = codes.map((code) => data.piecesByCode.get(code)).filter((piece) => piece && piece.status === PIECE_STATUS.STOCK);
   const total = cart.reduce((sum, piece) => sum + piece.price, 0);
+  const unavailable = data.loaded ? initialCodes.filter((code) => {
+    const piece = data.piecesByCode.get(code);
+    return !piece || piece.status !== PIECE_STATUS.STOCK;
+  }) : [];
 
   const suggestions = useMemo(() => searchPieces(
     data.pieces.filter((piece) => piece.status === PIECE_STATUS.STOCK && !codes.includes(piece.code)),
@@ -89,6 +93,7 @@ export function Sale({ initialCode }) {
             <CodeEntry onCode={addCode} placeholder="Digite o código da etiqueta (ex.: 104)" />
           </div>
           <button class="button primary large scan-button" onClick={() => setScanning(true)}><Icon name="scan" />Escanear etiqueta</button>
+          {unavailable.length > 0 && <div class="note">{'Não estão mais no estoque: ' + unavailable.join(', ') + '.'}</div>}
           {cart.length === 0 && <div class="empty">Digite o código, escaneie a etiqueta ou toque numa peça abaixo.</div>}
           {cart.map((piece) => (
             <PieceRow key={piece.code} piece={piece} onRemove={() => setCodes(codes.filter((code) => code !== piece.code))} />

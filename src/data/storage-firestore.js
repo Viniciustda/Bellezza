@@ -19,13 +19,14 @@ import {
   runTransaction, setDoc, terminate, clearIndexedDbPersistence, waitForPendingWrites
 } from 'firebase/firestore';
 import { createCodeReservation } from './code-reservation.js';
+import { catalogItemsPath } from './public-catalog.js';
 
 const OWNER_CACHE_KEY = 'bellezza-owner-uid';
 // Every key this app keeps in the browser starts with this prefix.
 const APP_KEY_PREFIX = 'bellezza-';
 // Collections erased when the owner deletes her account. The meta documents go last.
 const OWNER_COLLECTIONS = ['pieces', 'photos', 'suppliers', 'purchases', 'sales', 'resellers', 'boxes',
-  'boxItems', 'invites', 'members', 'profiles'];
+  'boxItems', 'invites', 'members', 'profiles', 'catalogKeys', 'catalogs'];
 const RESELLER_CACHE_KEY = 'bellezza-reseller';
 // Firestore accepts up to 500 writes in one batch.
 const MAX_BATCH_WRITES = 500;
@@ -164,15 +165,51 @@ export function createFirestoreStorage(config) {
    * @return promise that resolves when the cloud confirms
    */
   async function eraseStore() {
-    for (const name of OWNER_COLLECTIONS) {
-      for (;;) {
-        const page = await withTimeout(getDocsFromServer(query(collection(firestore, name), limit(ERASE_PAGE_SIZE))), CLOUD_TIMEOUT_MS);
-        if (page.empty) break;
-        await deleteBatch(page.docs.map((item) => item.ref));
-      }
-    }
+    for (const name of OWNER_COLLECTIONS) await eraseCollection(name);
     await deleteBatch([counterRef]);
     await deleteBatch([ownerRef]);
+  }
+
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Erases every document of a collection, a few at a time. A catalog loses its pieces first.
+   *
+   * @param path - collection path
+   * @return promise that resolves when the cloud confirms
+   */
+  async function eraseCollection(path) {
+    for (;;) {
+      const page = await withTimeout(getDocsFromServer(query(collection(firestore, path), limit(ERASE_PAGE_SIZE))), CLOUD_TIMEOUT_MS);
+      if (page.empty) return;
+      if (path === 'catalogs') {
+        for (const item of page.docs) await eraseCollection(catalogItemsPath(item.id));
+      }
+      await deleteBatch(page.docs.map((item) => item.ref));
+    }
+  }
+
+  /**
+   * @author Vinicius Trindade
+   * @date Dec 7, 2026
+   *
+   * @brief Closes the catalog of a reseller who deletes her account and erases its pieces, so nothing of
+   * hers stays on the link.
+   *
+   * @param resellerId - id of the reseller
+   * @return promise that resolves when the cloud confirms
+   */
+  async function closeResellerCatalog(resellerId) {
+    const keyRef = doc(firestore, 'catalogKeys', resellerId);
+    const saved = await withTimeout(getDocFromServer(keyRef), CLOUD_TIMEOUT_MS);
+    if (!saved.exists()) return;
+    const token = saved.data().token;
+    await eraseCollection(catalogItemsPath(token));
+    const batch = writeBatch(firestore);
+    batch.update(doc(firestore, 'catalogs', token), { closed: true, phone: '', updatedAt: Date.now() });
+    batch.delete(keyRef);
+    await withTimeout(batch.commit(), CLOUD_TIMEOUT_MS);
   }
 
   /**
@@ -371,8 +408,8 @@ export function createFirestoreStorage(config) {
      * @brief Deletes the signed in account and reloads the app.
      *
      * Google asks the user to confirm the account first. For the owner it erases every document of
-     * the store, unless an earlier try already did. For a reseller it removes the link to her box,
-     * and the box stays with the owner.
+     * the store, unless an earlier try already did. For a reseller it closes her catalog and removes the
+     * link to her box, and the box stays with the owner.
      *
      * @param resellerId - id of the reseller, or null for the owner
      * @return promise that resolves after the account is deleted
@@ -381,6 +418,7 @@ export function createFirestoreStorage(config) {
       const firebaseUser = auth.currentUser;
       await reauthenticateWithPopup(firebaseUser, new GoogleAuthProvider());
       if (resellerId) {
+        await closeResellerCatalog(resellerId);
         await deleteBatch([doc(firestore, 'members', firebaseUser.uid)]);
       } else {
         const owner = await withTimeout(getDocFromServer(ownerRef), CLOUD_TIMEOUT_MS);

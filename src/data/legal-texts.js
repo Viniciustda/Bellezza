@@ -31,6 +31,7 @@ export const PRIVACY_POLICY = {
         'Conta de acesso: nome, e-mail e o identificador da conta Google de quem entra no app. O app não recebe nem guarda a sua senha, porque a entrada é feita pelo Google.',
         'Revendedoras: nome, cidade e WhatsApp cadastrados pela Bellezza, as peças da caixinha, as vendas marcadas no app, os valores informados como enviados e o resultado de cada acerto.',
         'Clientes: o nome da cliente, quando alguém decide anotar esse nome numa venda. Esse campo é opcional.',
+        'Catálogo: quando a Bellezza ou uma revendedora compartilha o catálogo, quem tem o link vê as peças disponíveis (foto, nome, tipo, tamanho e preço), o primeiro nome da revendedora e o WhatsApp informado para receber as listas. O catálogo não mostra custos, fornecedores nem outros dados. A lista da cliente sai do WhatsApp dela, e o app não guarda nada sobre quem abre o catálogo.',
         'Fornecedores: o nome do fornecedor de cada compra.',
         'O app não usa publicidade, não usa ferramentas de rastreamento e não coleta a sua localização.'
       ]

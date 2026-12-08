@@ -3,8 +3,8 @@
  * @author Vinicius Trindade
  * @date Dec 6, 2026
  *
- * @brief Root of the app: opens the storage, checks the access and opens the owner app, the reseller app
- * or the legal pages.
+ * @brief Root of the app: opens the storage, checks the access and opens the owner app, the reseller app,
+ * the public catalog or the legal pages.
  */
 
 import { useEffect, useState } from 'preact/hooks';
@@ -12,6 +12,7 @@ import { openStorage } from './data/storage.js';
 import { OwnerApp } from './owner-app.jsx';
 import { ResellerApp } from './reseller-app.jsx';
 import { AccessScreen } from './screens/access-screen.jsx';
+import { CatalogPage } from './screens/catalog-page.jsx';
 import { LegalPage } from './screens/legal-page.jsx';
 import { useRoute } from './services/router.js';
 
@@ -38,6 +39,7 @@ export function App() {
     return () => stop();
   }, []);
 
+  if (route.parts[0] === 'catalogo' && route.parts[1]) return <CatalogPage storage={storage} token={route.parts[1]} />;
   if (route.parts[0] === 'privacidade') return <LegalPage page="privacy" />;
   if (route.parts[0] === 'termos') return <LegalPage page="terms" />;
   if (storage && access.access === 'owner') return <OwnerApp storage={storage} user={access.user} route={route} />;

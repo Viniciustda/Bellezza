@@ -342,3 +342,26 @@ h2.spaced { margin-top: 8px; }
 .menu-row .icon { color: #8A8A8A; }
 .button.sign-out { background: #FFF5F4; color: var(--danger); border: 1px solid #F4C7C3; }
 .profile-copyright { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.4; }
+
+/* Public catalog and its share button */
+.title-actions { display: flex; gap: 8px; }
+.chip.catalog-chip { min-height: 44px; font-weight: 600; }
+.chip:disabled { opacity: 0.5; }
+.screen.catalog { padding-bottom: 110px; }
+.catalog-photo { border: none; background: transparent; padding: 0; width: 100%; }
+.want-button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 12px; border: 1px solid var(--ink); background: var(--ink); color: #FFFFFF; font-size: 15px; font-weight: 700; margin-top: auto; }
+.want-button.on { background: var(--card); color: var(--ink); }
+.floating.catalog-bar { bottom: calc(12px + env(safe-area-inset-bottom)); }
+.selection-action { display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* Several photos of a piece */
+.photos-field, .gallery { display: flex; flex-direction: column; gap: 10px; }
+.photos-cover { position: relative; }
+.photos-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.photo-tile { position: relative; flex-shrink: 0; }
+.photo-tile .photo-picker { gap: 0; font-size: 13px; }
+.photo-tile-image { width: 100%; height: 100%; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #F0F0EE; overflow: hidden; flex-shrink: 0; }
+.photo-tile-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-tile-image.on { border: 2px solid var(--ink); }
+.photo-remove { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 18px; border: none; background: rgba(0, 0, 0, 0.6); color: #FFFFFF; display: flex; align-items: center; justify-content: center; padding: 0; }
+.photo-remove.small { top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 13px; background: var(--ink); }
