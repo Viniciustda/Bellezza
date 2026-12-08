@@ -7,7 +7,7 @@
  * the copyright notice.
  */
 
-import { COPYRIGHT_NOTICE } from '../data/legal-texts.js';
+import { Copyright } from './copyright.jsx';
 
 /**
  * @author Vinicius Trindade
@@ -24,7 +24,7 @@ export function LegalLinks({ dark }) {
       <a href="#/privacidade">Privacidade</a>
       <span aria-hidden="true">·</span>
       <a href="#/termos">Termos de uso</a>
-      <span class="copyright">{COPYRIGHT_NOTICE}</span>
+      <Copyright />
     </footer>
   );
 }

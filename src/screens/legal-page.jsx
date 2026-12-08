@@ -7,7 +7,8 @@
  */
 
 import { Icon } from '../components/icon.jsx';
-import { COPYRIGHT_NOTICE, PRIVACY_POLICY, TERMS_OF_USE } from '../data/legal-texts.js';
+import { Copyright } from '../components/copyright.jsx';
+import { PRIVACY_POLICY, TERMS_OF_USE } from '../data/legal-texts.js';
 import { goBack } from '../services/router.js';
 
 /**
@@ -40,7 +41,7 @@ export function LegalPage({ page }) {
             {section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
           </section>
         ))}
-        <p class="muted">{COPYRIGHT_NOTICE}</p>
+        <p class="muted"><Copyright /></p>
         <a class="legal-switch" href={page === 'terms' ? '#/privacidade' : '#/termos'}>
           {page === 'terms' ? 'Ler a política de privacidade' : 'Ler os termos de uso'}
         </a>

@@ -9,10 +9,10 @@
 
 import { useState } from 'preact/hooks';
 import { useApp } from '../app-context.js';
+import { Copyright } from '../components/copyright.jsx';
 import { DeleteAccountSheet } from '../components/delete-account-sheet.jsx';
 import { Icon } from '../components/icon.jsx';
 import { PersonalDataForm } from '../components/personal-data-form.jsx';
-import { COPYRIGHT_NOTICE } from '../data/legal-texts.js';
 import { initials } from '../services/format.js';
 
 /**
@@ -125,7 +125,7 @@ export function Profile() {
           <button class="link-button danger" onClick={() => setDeleting(true)}>{testMode ? 'Apagar dados de teste' : 'Apagar conta'}</button>
         )}
       </section>
-      <p class="profile-copyright">{COPYRIGHT_NOTICE}</p>
+      <p class="profile-copyright"><Copyright /></p>
       {deleting && (
         <DeleteAccountSheet kind={deleteKind} busy={busy} onConfirm={deleteAccount} onCancel={() => setDeleting(false)} />
       )}

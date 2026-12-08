@@ -365,3 +365,4 @@ h2.spaced { margin-top: 8px; }
 .photo-tile-image.on { border: 2px solid var(--ink); }
 .photo-remove { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 18px; border: none; background: rgba(0, 0, 0, 0.6); color: #FFFFFF; display: flex; align-items: center; justify-content: center; padding: 0; }
 .photo-remove.small { top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 13px; background: var(--ink); }
+.author-link { color: inherit; font-weight: 600; text-decoration: underline; }

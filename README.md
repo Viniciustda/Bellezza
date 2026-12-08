@@ -105,6 +105,7 @@ Bellezza/
 | `catalog-share-sheet.jsx` | Panel that asks for the WhatsApp and sends or copies the catalog link |
 | `chip-group.jsx` | Row of round buttons to pick one option |
 | `code-entry.jsx` | Field to type a piece code, with an OK button |
+| `copyright.jsx` | Copyright notice with the author name linked to his personal site |
 | `delete-account-sheet.jsx` | Panel that explains what deleting the account erases and asks to confirm |
 | `header.jsx` | Black top bar with the logo and the back button |
 | `icon.jsx` | Line icons, including one per piece type |
